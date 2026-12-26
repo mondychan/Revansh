@@ -1,0 +1,35 @@
+import type { Text } from "./en.ts";
+export const hr: Text = {
+  title: "Pljačka muzeja",
+  tagline: "Prođi pokraj straže. Idući put ti čuvaš blago.",
+  how: {
+    goal: "Izmjenjujte se u krađi. Odnesi barem jedan dragulj na zeleni izlaz na vrijeme.",
+    play: "Upravljaj palicom. Drži A za otvaranje vrata, krađu ili hvatanje lopova.",
+    tip: "B skriva lopova. Čuvari zaključaju vrata, pale alarm uz zraku ili postave zamku.",
+  },
+  lock: "Zaključaj",
+  awards: {
+    ghost: "Majstor prerušavanja",
+    watch: "Oštro oko",
+    patrol: "Noćna ophodnja",
+  },
+  outcomes: {
+    gone: "Uspješan bijeg!",
+    caught: "Pobjeda osiguranja",
+  },
+  thief: "Lopov",
+  guard: "Čuvar",
+  run: "Trči prema izlazu",
+  tag: "Uhvati",
+  steal: "Ukradi",
+  open: "Otvori",
+  cloak: "Prikrij se",
+  trap: "Zamka",
+  exit: "Izlaz",
+  alarm: "Uzbuna",
+  round: "Runda",
+  mission: "Ukradi dragulj",
+  caught: "Pljačka spriječena",
+  gone: "Plijen je na sigurnom!",
+  tips: "Drži A kod vrata     B  Zaštita ili zamka",
+};

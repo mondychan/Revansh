@@ -1,0 +1,35 @@
+import type { Text } from "./en.ts";
+export const cs: Text = {
+  title: "Loupež muzea",
+  tagline: "Proklouzni strážím. Příště budeš hlídat ty.",
+  how: {
+    goal: "Střídejte se v roli zloděje. Odnes aspoň jeden drahokam k zelenému východu včas.",
+    play: "Páčkou se pohybuj. Drž A pro otevření dveří, krádež šperku nebo chycení zloděje.",
+    tip: "B maskuje zloděje. Stráž zamyká dveře, u paprsku spouští poplach a klade pasti.",
+  },
+  lock: "Zamknout",
+  awards: {
+    ghost: "Mistr převleků",
+    watch: "Ostříží zrak",
+    patrol: "Noční hlídka",
+  },
+  outcomes: {
+    gone: "Únik se povedl!",
+    caught: "Ostraha zvítězila",
+  },
+  thief: "Zloděj",
+  guard: "Stráž",
+  run: "Utíkej k východu",
+  tag: "Chytit",
+  steal: "Ukrást",
+  open: "Otevřít",
+  cloak: "Maskování",
+  trap: "Past",
+  exit: "Východ",
+  alarm: "Poplach",
+  round: "Kolo",
+  mission: "Ukradni drahokam",
+  caught: "Loupež zmařena",
+  gone: "Kořist je v bezpečí!",
+  tips: "U dveří drž A     B  Maskování nebo past",
+};

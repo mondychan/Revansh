@@ -1,0 +1,35 @@
+export const en = {
+  title: "Museum Heist",
+  tagline: "Slip past the guards. Next time, the keys are yours.",
+  how: {
+    goal: "Take turns stealing jewels. Bring one back to the green exit before time runs out.",
+    play: "Move with the stick. Hold A to open doors, steal jewels or catch the thief.",
+    tip: "B cloaks thieves. Guards lock doors, trigger alarms at beams or set traps.",
+  },
+  lock: "Lock",
+  awards: {
+    ghost: "Master of disguise",
+    watch: "Eagle eye",
+    patrol: "Night patrol",
+  },
+  outcomes: {
+    gone: "Clean getaway!",
+    caught: "Security wins",
+  },
+  thief: "Thief",
+  guard: "Guard",
+  run: "Head for the exit",
+  tag: "Catch",
+  steal: "Steal",
+  open: "Open",
+  cloak: "Cloak",
+  trap: "Trap",
+  exit: "Exit",
+  alarm: "Alarm",
+  round: "Round",
+  mission: "Steal a jewel",
+  caught: "Heist foiled",
+  gone: "Escaped with the loot!",
+  tips: "Hold A at doors     B  Cloak or trap",
+};
+export type Text = typeof en;
