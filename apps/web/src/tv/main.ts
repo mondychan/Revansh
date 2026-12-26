@@ -106,7 +106,8 @@ const soundOn = () =>
     () => {},
   );
 for (const type of ["keydown", "pointerdown"]) {
-  addEventListener(type, soundOn);
+  // webOS consumes D-pad navigation during capture. Unlock audio before that handler.
+  addEventListener(type, soundOn, !!tv && type === "keydown");
   addEventListener(type, () => lobby.cheer());
 }
 // The Android TV app allows sound without a key press.

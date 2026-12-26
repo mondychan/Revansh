@@ -23,6 +23,35 @@ try {
     await press(first, arrow);
     assert.ok(await first.locator(".display-toggle:focus").count());
   }
+  await first.evaluate(() => {
+    const stats = document.querySelector("#tvStats");
+    stats.hidden = false;
+    stats.textContent = [
+      "Auto · Balanced   1920×1080",
+      "60 FPS · Frame work 14%",
+      "Longest frame 30 ms",
+      ...Array.from({ length: 8 }, (_, i) => `P${i + 1}   WebRTC   21 ms`),
+    ].join("\n");
+    document.querySelectorAll(".seats li").forEach((el, i) => {
+      el.className = "seat";
+      el.textContent = `Player ${i + 1}`;
+    });
+  });
+  for (const width of [1280, 1920, 3840]) {
+    await first.setViewportSize({ width, height: (width * 9) / 16 });
+    await first.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const button = await first.locator(".display-toggle").boundingBox();
+    assert.ok(button.x > width * 0.75 && button.y < width * 0.07);
+    for (const selector of ["#tvStats", ".seats", ".rating", ".poster .brand"]) {
+      const area = await first.locator(selector).boundingBox();
+      assert.ok(area.y >= button.y + button.height + 4 || area.x + area.width + 4 <= button.x, selector);
+    }
+    if (width === 1280) await first.screenshot({ path: "apps/tv-webos/dist/nav.png" });
+  }
+  await first.setViewportSize({ width: 1280, height: 720 });
+  await first.evaluate(() => {
+    document.querySelector("#tvStats").hidden = true;
+  });
   await press(first, "Enter");
   await first.waitForSelector(".display-menu button:focus");
   await back(first);
