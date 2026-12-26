@@ -13,6 +13,9 @@ export class Link {
   private lastRelay = 0;
   private relayDelay: number | null = null;
   private directDelay: number | null = null;
+  private pingAt = -1;
+  private relaySample: number | null = null;
+  private directSample: number | null = null;
 
   constructor() {
     setInterval(() => this.ping(), PING_EVERY_MS);
@@ -46,7 +49,10 @@ export class Link {
       (sdp) => attempt === this.attempt && this.send({ k: "r", sdp }),
       (message) => {
         const t = (message as DownMessage & { t?: unknown }).t;
-        if (typeof t === "number") this.directDelay = smooth(this.directDelay, performance.now() - t);
+        if (typeof t === "number" && t === this.pingAt && attempt === this.attempt) {
+          this.directSample = performance.now() - t;
+          this.directDelay = smooth(this.directDelay, this.directSample);
+        }
       },
     );
     if (attempt === this.attempt) this.direct = made;
@@ -58,6 +64,8 @@ export class Link {
     this.direct?.close();
     this.direct = null;
     this.directDelay = this.relayDelay = null;
+    this.pingAt = -1;
+    this.directSample = this.relaySample = null;
   }
 
   answer(sdp: string): void {
@@ -65,7 +73,9 @@ export class Link {
   }
 
   pong(t: number): void {
-    this.relayDelay = smooth(this.relayDelay, performance.now() - t);
+    if (t !== this.pingAt) return;
+    this.relaySample = performance.now() - t;
+    this.relayDelay = smooth(this.relayDelay, this.relaySample);
   }
 
   private ping(): void {
@@ -73,7 +83,17 @@ export class Link {
     const direct = this.direct?.open === true;
     const delay = (direct ? this.directDelay : null) ?? this.relayDelay;
     const t = performance.now();
-    this.send({ k: "p", t, ...(delay === null ? {} : { delay: Math.round(delay) }), direct });
+    const sample =
+      this.pingAt < 0 || t - this.pingAt > 4000 ? undefined : direct ? this.directSample : this.relaySample;
+    this.pingAt = t;
+    this.directSample = this.relaySample = null;
+    this.send({
+      k: "p",
+      t,
+      sample: sample == null ? sample : Math.round(sample),
+      ...(delay === null ? {} : { delay: Math.round(delay) }),
+      direct,
+    });
     if (direct) this.direct?.send({ k: "p", t, direct });
   }
 }

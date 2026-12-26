@@ -10,6 +10,7 @@ import {
   MAX_SEATS,
   type ToServer,
 } from "../../../packages/kit/src/index.ts";
+import type { Diagnostics, RoomStats } from "./diagnostics.ts";
 
 /** The part of a WebSocket that rooms need. Tests pass a fake one. */
 export interface Peer {
@@ -31,6 +32,7 @@ interface SeatHolder {
 }
 
 interface Room {
+  stats?: RoomStats;
   code: string;
   token: string;
   tv: Peer | null;
@@ -69,7 +71,7 @@ const BURST = 10;
 
 const newToken = () => randomBytes(16).toString("base64url");
 
-/** Rooms, codes and seats. Passes game messages along without reading them. */
+/** Rooms, codes and seats. Relays game messages and optionally samples connection health. */
 export class Rooms {
   private readonly rooms = new Map<string, Room>();
   private readonly roles = new Map<Peer, Role>();
@@ -78,7 +80,12 @@ export class Rooms {
   private readonly now: () => number;
   private readonly maxRooms: number;
 
-  constructor(now: () => number = Date.now, maxRooms = MAX_ROOMS) {
+  private readonly diagnostics?: Diagnostics;
+  stats(peer: Peer) {
+    return this.roles.get(peer)?.room.stats;
+  }
+  constructor(now: () => number = Date.now, maxRooms = MAX_ROOMS, diagnostics?: Diagnostics) {
+    this.diagnostics = diagnostics;
     this.now = now;
     this.maxRooms = maxRooms;
   }
@@ -135,10 +142,14 @@ export class Rooms {
     }
     const { room, seat } = role;
     if (seat === "tv") {
-      if (message.t === "to") room.seats[message.seat]?.peer?.send({ t: "down", d: message.d });
-      else if (message.t === "kick") this.kick(room, message.seat);
+      if (message.t === "frames") room.stats?.tv(peer, message);
+      else if (message.t === "to") {
+        room.stats?.screen(message.d);
+        room.seats[message.seat]?.peer?.send({ t: "down", d: message.d });
+      } else if (message.t === "kick") this.kick(room, message.seat);
       else if (message.t === "fill") this.fill(room);
     } else if (message.t === "up") {
+      room.stats?.ping(seat, message.d);
       room.tv?.send({ t: "from", seat, d: message.d });
     } else if (message.t === "leave") {
       this.free(room, seat);
@@ -153,11 +164,13 @@ export class Rooms {
     const { room, seat } = role;
     if (seat === "tv") {
       if (room.tv !== peer) return;
+      if (!peer.simulated) room.stats?.tv(peer);
       room.tv = null;
       for (const holder of room.seats) holder?.peer?.send({ t: "tv", on: false });
     } else {
       const holder = room.seats[seat];
       if (holder?.peer !== peer) return;
+      room.stats?.drop(seat);
       holder.peer = null;
       room.vacantSince[seat] = this.now();
       room.tv?.send({ t: "seat", seat, name: holder.name, state: "off" });
@@ -203,6 +216,7 @@ export class Rooms {
     const wanted = typeof code === "string" ? cleanCode(code) : "";
     const restored = wanted.length === CODE_LENGTH && !old && typeof token === "string" && /^[\w-]{22}$/.test(token);
     const room: Room = {
+      stats: this.diagnostics?.room(!!peer.simulated),
       code: restored ? wanted : this.freeCode(),
       token: restored ? (token as string) : newToken(),
       restored,

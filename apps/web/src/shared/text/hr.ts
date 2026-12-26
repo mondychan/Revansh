@@ -182,7 +182,7 @@ export const hr: Text = {
   firstPhonePicks: "Prvi mobitel bira igru",
   hostPicks: (name) => `${name} bira igru i pokreće je`,
   audience: (n) => `Publika: ${n}`,
-  slowWifi: "spor Wi-Fi",
+  highLatency: (ms: number) => `Odziv ${Math.round(ms)} ms`,
   points: (n) => `${n} ${plural("hr", n, { one: "bod", few: "boda", other: "bodova" })}`,
   tapReady: "Dodirni „Može!“ na mobitelu",
   waitingFor: (names) => `Čekamo: ${names}`,

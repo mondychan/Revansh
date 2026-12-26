@@ -4,6 +4,7 @@ import { type GameEvent, isLang, type Lang, type View } from "@gamerr/kit";
 import { Audio, type Music, type Recording } from "@gamerr/kit/audio";
 import { drawStats, Pace, QUALITY, rememberPace, savedQuality, takePace } from "@gamerr/kit/stage";
 import { h } from "../shared/dom.ts";
+import { FrameMeter } from "./frame-meter.ts";
 import { GAMES } from "./games.ts";
 import { Lobby } from "./lobby/lobby.ts";
 import { serverOrigin, updateConnection } from "./platform.ts";
@@ -202,11 +203,13 @@ if (serverOrigin) {
       changeMusic();
     });
 
+const meter = new FrameMeter(session, document.getElementById("tvStats"));
 let last = performance.now();
 const NOTHING: GameEvent[] = [];
 
 function frame(now: number): void {
   requestAnimationFrame(frame);
+  const start = performance.now();
   const dt = Math.min((now - last) / 1000, 1);
   last = now;
   try {
@@ -220,6 +223,7 @@ function frame(now: number): void {
       session.events = [];
       view.render(session.match.state, dt, session.phase === "playing" ? session.ahead : 0, events);
     }
+    meter.record(start, performance.now());
   } catch (error) {
     crash(error);
   }

@@ -1,3 +1,4 @@
+import { readdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { build } from "vite";
 
@@ -24,3 +25,12 @@ await build({
     rollupOptions: { output: { entryFileNames: "simulation.mjs" } },
   },
 });
+
+writeFileSync(
+  resolve(root, "apps/server/dist/games.json"),
+  JSON.stringify(
+    readdirSync(resolve(root, "games"), { withFileTypes: true })
+      .filter((d) => d.isDirectory() && !d.name.startsWith("_"))
+      .map((d) => d.name),
+  ),
+);

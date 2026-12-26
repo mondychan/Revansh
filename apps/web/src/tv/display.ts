@@ -44,6 +44,7 @@ export function header(s: Session, pin: string) {
 }
 export type Header = ReturnType<typeof header>;
 export interface Frame {
+  delays?: [number, number][];
   info?: Header;
   timer?: number;
   setup?: Pick<MatchSetup, "seats" | "seed" | "length" | "lang">;

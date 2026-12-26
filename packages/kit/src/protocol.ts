@@ -55,7 +55,7 @@ export type UpMessage =
   | { k: "i"; v: PadSample }
   | { k: "a"; a: Action }
   | { k: "m"; m: MenuCommand }
-  | { k: "p"; t: number; delay?: number; direct: boolean }
+  | { k: "p"; t: number; delay?: number; direct: boolean; sample?: number | null }
   | { k: "r"; sdp: string };
 
 export interface Rating {
@@ -156,8 +156,9 @@ export type DownMessage =
 
 export type JoinError = "no-room" | "full" | "slow-down" | "removed";
 
-/** Messages between a page and the server. The server never looks inside `d`. */
+/** Messages between a page and the server. Optional diagnostics sample ping and screen metadata. */
 export type ToServer =
+  | { t: "frames"; frames: number; duration: number; busy: number; worst: number }
   | { t: "screen"; pin?: string; screen?: number }
   | { t: "host"; code?: string; token?: string }
   /** `seat` is where this phone sat before. It counts only when the server has lost the room. */

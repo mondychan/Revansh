@@ -1,12 +1,14 @@
 # Revansh for LG webOS TV
 
-[Download the IPK](https://github.com/mondychan/Revansh/releases/tag/webos-v1.1.2-beta.2) for multi-screen support. The stable release is also in the [webOS TV catalog](https://github.com/mondychan/webos-tv-app-catalog). With LG Developer Mode and a paired TV you can also run `ares-install -d TV org.mondy.revansh_1.1.2_all.ipk`. Replace TV with your device name. No root required.
+[Download the IPK](https://github.com/mondychan/Revansh/releases/tag/webos-v1.2.0-beta.3) for multi-screen support. The stable release is also in the [webOS TV catalog](https://github.com/mondychan/webos-tv-app-catalog). With LG Developer Mode and a paired TV you can also run `ares-install -d TV org.mondy.revansh_1.2.0_all.ipk`. Replace TV with your device name. No root required.
 
 ## Getting started
 
 1. Open Revansh from the TV launcher. Select **Use revans.cocoit.cz**, or press Up and enter your own server. Choose **Connect**. Use HTTPS on public networks. A local address like `192.168.1.20:5173` defaults to HTTP. Use a server your phones can reach too.
 2. Scan the lobby QR code on each phone. The setup menu stays in English. You can choose Czech, English or Croatian in Revansh.
 3. Press **Back** for **Change server**, **Resume** or **Exit app**. Use arrows and OK or a pointer. Changing servers leaves the current room. **Cancel** returns to the game before you switch.
+
+Press **Back → Show stats** for a local overlay with frame rate, frame work, longest frame and player latency. **Hide stats** turns it off. This preference stays on the TV. Open **Screens** in the lobby to create or join a shared room.
 
 The app saves the address locally once a room opens. Future launches go straight to the lobby. A failed connection offers **Retry** and **Change server**. Use a trusted server at the root of a domain or IP address, without credentials, paths or query strings.
 
@@ -26,7 +28,7 @@ node apps/tv-webos/build.mjs
 pnpm exec playwright install chromium
 node apps/tv-webos/smoke.mjs https://revans.cocoit.cz
 ares-package --no-minify apps/tv-webos/dist/app -o apps/tv-webos/dist
-ares-package -i apps/tv-webos/dist/org.mondy.revansh_1.1.2_all.ipk
+ares-package -i apps/tv-webos/dist/org.mondy.revansh_1.2.0_all.ipk
 ```
 
 The smoke test creates rooms and starts a match. Substitute your own compatible server URL to test locally. Set the environment variable `LEGACY=1` to exercise compatibility helpers. Screenshots go to `apps/tv-webos/dist`. The single Vite bundle is already minified and includes all TV views for local file loading. License notices ship in `licenses.txt`.

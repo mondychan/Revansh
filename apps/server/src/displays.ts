@@ -41,11 +41,16 @@ export class Displays {
   has(peer: Peer) {
     return this.viewers.has(peer) || this.pending.has(peer);
   }
+  frames(peer: Peer, message: Extract<ToServer, { t: "frames" }>) {
+    const group = this.viewers.get(peer);
+    if (group) this.rooms.stats(group.host)?.tv(peer, message);
+  }
   leave(peer: Peer) {
     this.pending.delete(peer);
     const group = this.viewers.get(peer);
     if (!group) return;
     this.viewers.delete(peer);
+    this.rooms.stats(group.host)?.tv(peer);
     group.screens.delete(peer);
     group.simulation.screens([...group.screens.values()]);
     if (!group.screens.size) group.absent = performance.now();

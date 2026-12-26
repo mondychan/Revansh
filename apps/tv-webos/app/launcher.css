@@ -127,3 +127,23 @@
   color: #fff1de;
   font-size: 1.4vw;
 }
+#tvStats {
+  position: fixed;
+  z-index: 9998;
+  top: 7vh;
+  right: 1.6vw;
+  pointer-events: none;
+  background: rgba(19, 8, 31, 0.88);
+  color: #f5fff9;
+  padding: 1vh 1vw;
+  font:
+    650 1.12vw / 1.45 "Archivo Variable",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+  border-radius: 0.65vw;
+  border-left: 0.22vw solid #3fdcae;
+}
+#tvStats[hidden] {
+  display: none !important;
+}

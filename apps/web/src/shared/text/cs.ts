@@ -180,7 +180,7 @@ export const cs: Text = {
   firstPhonePicks: "Kdo se připojí první, vybírá hru",
   hostPicks: (name) => `${name} vybírá a spouští hru`,
   audience: (n) => `V publiku: ${n}`,
-  slowWifi: "pomalá Wi-Fi",
+  highLatency: (ms: number) => `Odezva ${Math.round(ms)} ms`,
   points: (n) => `${n} ${plural("cs", n, { one: "bod", few: "body", other: "bodů" })}`,
   tapReady: "Na telefonu klepni na „Jdu na to!“",
   waitingFor: (names) => `Ještě chybí: ${names}`,

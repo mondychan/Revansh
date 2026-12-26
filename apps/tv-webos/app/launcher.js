@@ -45,8 +45,23 @@
       "exit",
     ]);
   }
+  function stats(enabled) {
+    get("tvStats").hidden = !enabled;
+    get("statsToggle").textContent = enabled ? "Hide stats" : "Show stats";
+  }
+  try {
+    stats(localStorage.getItem("revansh.stats") === "1");
+  } catch (_error) {}
+  get("statsToggle").onclick = () => {
+    const enabled = get("tvStats").hidden;
+    stats(enabled);
+    try {
+      localStorage.setItem("revansh.stats", enabled ? "1" : "0");
+    } catch (_error) {}
+    resume();
+  };
   function menu() {
-    show("menu", "Server settings", active, ["resume", "edit", "exit"]);
+    show("menu", "Server settings", active, ["resume", "edit", "statsToggle", "exit"]);
   }
   function resume() {
     shell.hidden = true;

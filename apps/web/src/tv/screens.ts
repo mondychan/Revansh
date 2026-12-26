@@ -38,6 +38,7 @@ export class ScreenLayer {
   private toastFor = 0;
   /** The game whose rating is on the screen. */
   private rated = "";
+  private latencyRefresh = 0;
 
   constructor(session: Session, audio: Audio, serverOrigin?: string) {
     this.session = session;
@@ -124,6 +125,15 @@ export class ScreenLayer {
       this.lastCount = 0;
       if (session.phase === "playing") this.audio.tone({ freq: 660, time: 0.5, gain: 0.35, wave: "square" });
     }
+    if (session.phase === "lobby" && this.latencyRefresh <= 0) {
+      this.latencyRefresh = 2;
+      for (const p of session.players)
+        if (isSlow(p)) {
+          const label = this.page.querySelector(`.seats li:nth-child(${p.seat + 1}) .seat-points`);
+          if (label) label.textContent = this.text.highLatency(p.delay ?? 0);
+        }
+    }
+    this.latencyRefresh -= dt;
     if (session.phase === "how") {
       const bar = this.page.querySelector<HTMLElement>(".how-time");
       if (bar) bar.style.transform = `scaleX(${Math.max(0, session.timer / session.howSeconds)})`;
@@ -287,7 +297,7 @@ export class ScreenLayer {
             badge(seat) as unknown as Node,
             h("span", { class: "seat-name" }, person.name),
             isSlow(person)
-              ? h("span", { class: "seat-points" }, text.slowWifi)
+              ? h("span", { class: "seat-points" }, text.highLatency(person.delay ?? 0))
               : person.points > 0 && h("span", { class: "seat-points" }, text.points(person.points)),
           );
         }),

@@ -27,6 +27,7 @@ import {
   STEP,
   splitTeams,
   type TeamList,
+  type ToServer,
   teamsReady,
   type UpMessage,
 } from "@gamerr/kit";
@@ -178,6 +179,9 @@ export class Session {
   /** The running match was started that way. */
   private resumed = false;
   private readonly socket: Transport;
+  reportFrames(message: Extract<ToServer, { t: "frames" }>) {
+    this.socket.send(message);
+  }
 
   constructor(serverOrigin?: string, adapter?: { socket: Transport; store: Store }) {
     this.hosted = !!adapter;

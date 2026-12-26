@@ -193,7 +193,7 @@ export const en = {
   firstPhonePicks: "The first phone picks the game",
   hostPicks: (name: string) => `${name} picks the game and starts`,
   audience: (n: number) => `Audience: ${n}`,
-  slowWifi: "slow Wi-Fi",
+  highLatency: (ms: number) => `Latency ${Math.round(ms)} ms`,
   points: (n: number) => `${n} pts`,
   tapReady: "Tap ready on your phone",
   waitingFor: (names: string) => `Waiting for ${names}`,

@@ -1,4 +1,4 @@
-import { InputBuffer, Match, STEP } from "@gamerr/kit";
+import { InputBuffer, Match, STEP, type ToServer } from "@gamerr/kit";
 import { Socket } from "../shared/socket.ts";
 import { applyDelta, type Frame, type Header, memory, type ScreenChoice } from "./display.ts";
 import { GAMES } from "./games.ts";
@@ -80,6 +80,9 @@ export class Remote extends Session {
   override get howSeconds() {
     return this.meta?.how ?? 20;
   }
+  override reportFrames(message: Extract<ToServer, { t: "frames" }>) {
+    this.link.send(message);
+  }
   override tick(dt: number) {
     if (!this.online || this.menuOpen || (this.phase === "playing" && this.paused)) return;
     if (!this.uneven) this.timer = Math.max(0, this.timer - dt);
@@ -114,6 +117,11 @@ export class Remote extends Session {
         this.events = [];
       }
     }
+    if (frame.delays)
+      for (const [seat, delay] of frame.delays) {
+        const person = this.people[seat];
+        if (person) person.delay = delay;
+      }
     if (frame.timer !== undefined) this.timer = frame.timer;
     if (frame.setup) {
       const old = this.match;

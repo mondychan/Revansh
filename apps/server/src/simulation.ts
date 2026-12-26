@@ -11,6 +11,7 @@ export function createSimulation(pin: string, send: (m: ToServer) => void) {
   let elapsed = 0;
   let sinceHeader = 0;
   let paused = false;
+  const delays = new Map<number, number>();
   session.onChange = () => {
     dirty = true;
   };
@@ -28,6 +29,16 @@ export function createSimulation(pin: string, send: (m: ToServer) => void) {
         else session.byDisplay.set(message.seat, screen);
       }
       session.receive(message);
+      if (
+        message.t === "from" &&
+        message.d &&
+        typeof message.d === "object" &&
+        "k" in message.d &&
+        message.d.k === "p"
+      ) {
+        const delay = session.people[message.seat]?.delay;
+        if (delay != null) delays.set(message.seat, delay);
+      }
     },
     get untilStep() {
       return (STEP - session.ahead) * 1000;
@@ -46,9 +57,18 @@ export function createSimulation(pin: string, send: (m: ToServer) => void) {
       const info = dirty || full || paused !== session.paused;
       if (!visible) return null;
       const slow = session.game.kind === "talk" || session.game.kind === "quiz";
-      if (!info && !(timed && sinceHeader >= 0.5) && !(running && (!slow || elapsed >= 0.065 || session.events.length)))
+      if (
+        !info &&
+        !delays.size &&
+        !(timed && sinceHeader >= 0.5) &&
+        !(running && (!slow || elapsed >= 0.065 || session.events.length))
+      )
         return null;
       const frame: Frame = {};
+      if (delays.size) {
+        frame.delays = [...delays];
+        delays.clear();
+      }
       if (info) frame.info = header(session, pin);
       if (timed) {
         frame.timer = session.timer;

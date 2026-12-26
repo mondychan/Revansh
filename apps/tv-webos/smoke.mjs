@@ -51,9 +51,17 @@ try {
   await tv.keyboard.press("Enter");
   await tv.waitForSelector("#address");
   await tv.click("#cancel");
+  assert.ok(await tv.isHidden("#tvStats"));
+  await tv.keyboard.press("Escape");
+  await tv.click("#statsToggle");
+  await tv.waitForFunction(() => document.querySelector("#tvStats")?.textContent.includes("FPS"));
   await lobby();
   await tv.reload();
   await lobby();
+  await tv.keyboard.press("Escape");
+  assert.ok(await tv.isVisible("#tvStats"));
+  await tv.click("#statsToggle");
+  assert.ok(await tv.isHidden("#tvStats"));
   await tv.keyboard.press("Escape");
   await tv.click("#edit");
   await tv.fill("#address", "127.0.0.1:1");

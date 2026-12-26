@@ -1,12 +1,14 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, statSync, unlinkSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { createServer as localServer } from "node:net";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { gzipSync } from "node:zlib";
 import { WebSocketServer } from "ws";
 import { MAX_MESSAGE_BYTES, type ToServer } from "../../../packages/kit/src/index.ts";
 import { homeAddress, homeHost, isAtHome, visitorAddress } from "./address.ts";
 import { appIn } from "./app-file.ts";
+import { Diagnostics } from "./diagnostics.ts";
 import { Displays } from "./displays.ts";
 import { answerChecks, Homes, newProof, readHome, TELL_EVERY, tellPublicServer } from "./homes.ts";
 import { readRange } from "./range.ts";
@@ -32,7 +34,25 @@ const IDLE_MS = 30_000;
 /** With more waiting than this, the other side reads too slowly to play. */
 const MAX_WAITING_BYTES = 1_000_000;
 
-const rooms = new Rooms(Date.now, Number(process.env.MAX_ROOMS) || undefined);
+// An opt-in local socket, independent of the public HTTP listener.
+const diagnosticsPath = process.env.DIAGNOSTICS_SOCKET;
+const diagnostics = diagnosticsPath
+  ? new Diagnostics(JSON.parse(readFileSync(join(root, "apps/server/dist/games.json"), "utf8")))
+  : undefined;
+if (diagnosticsPath && diagnostics) {
+  if (existsSync(diagnosticsPath)) {
+    if (!statSync(diagnosticsPath).isSocket()) throw new Error("Expected a diagnostics socket");
+    unlinkSync(diagnosticsPath);
+  }
+  const local = localServer((client) => {
+    client.on("error", () => client.destroy());
+    client.setTimeout(5000, () => client.destroy());
+    client.end(JSON.stringify(diagnostics.report()));
+  });
+  local.maxConnections = 2;
+  local.listen(diagnosticsPath, () => chmodSync(diagnosticsPath, 0o600));
+}
+const rooms = new Rooms(Date.now, Number(process.env.MAX_ROOMS) || undefined, diagnostics);
 const displays = new Displays(rooms, Number(process.env.MAX_MULTI_ROOMS ?? 16));
 const homes = new Homes();
 const proof = newProof();
@@ -127,7 +147,11 @@ server.on("upgrade", (req, socket, head) => {
       const text = String(data);
       if (!rooms.allows(peer, text.length)) return;
       const message = parse(text);
-      if (!message || displays.has(peer)) return;
+      if (!message) return;
+      if (displays.has(peer)) {
+        if (message.t === "frames") displays.frames(peer, message);
+        return;
+      }
       if (message.t === "screen") void displays.join(peer, message);
       else rooms.receive(peer, message);
     });
@@ -144,6 +168,7 @@ server.on("upgrade", (req, socket, head) => {
 });
 
 setInterval(() => {
+  diagnostics?.prune();
   rooms.sweep();
   homes.sweep();
 }, 30_000).unref();
