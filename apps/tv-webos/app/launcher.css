@@ -130,7 +130,7 @@
 #tvStats {
   position: fixed;
   z-index: 9998;
-  top: 7vh;
+  top: 15vh;
   right: 1.6vw;
   pointer-events: none;
   background: rgba(19, 8, 31, 0.88);
