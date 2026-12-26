@@ -62,7 +62,11 @@ const labels = {
     "Ponovno povezivanje…",
   ],
 } as const;
-export function screenMenu(s: Session, stage: HTMLElement) {
+export function screenMenu(
+  s: Session,
+  stage: HTMLElement,
+  setup?: (toggle: HTMLButtonElement, dialog: HTMLElement) => (input: HTMLInputElement, join: HTMLElement) => void,
+) {
   const remote = s instanceof Remote ? s : null;
   const toggle = document.createElement("button");
   toggle.className = "display-toggle";
@@ -73,6 +77,7 @@ export function screenMenu(s: Session, stage: HTMLElement) {
   const panel = document.createElement("div");
   dialog.append(panel);
   stage.append(toggle, dialog);
+  const configure = setup?.(toggle, dialog);
   const close = () => {
     if (remote?.failure) return selectScreen();
     dialog.hidden = true;
@@ -117,10 +122,11 @@ export function screenMenu(s: Session, stage: HTMLElement) {
       }
       selectScreen({ pin: input.value });
     }
-    button(t[8], join);
+    const submit = button(t[8], join);
     if (remote) button(t[4], () => selectScreen());
     if (!remote?.failure) button(t[5], close);
     input.oninput = () => input.classList.remove("invalid");
+    configure?.(input, submit);
     create.focus();
   }
   toggle.onclick = open;

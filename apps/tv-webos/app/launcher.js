@@ -80,8 +80,22 @@
     } catch (_error) {}
     resume();
   };
+  const screenButton = () => document.querySelector(".display-toggle:not([hidden])");
+  get("pairScreens").onclick = () => {
+    const button = screenButton();
+    if (!button) return menu();
+    resume();
+    button.click();
+  };
   function menu() {
-    show("menu", "Server settings", active, ["resume", "edit", "quality", "statsToggle", "exit"]);
+    show("menu", "Settings", active, [
+      "resume",
+      ...(screenButton() ? ["pairScreens"] : []),
+      "edit",
+      "quality",
+      "statsToggle",
+      "exit",
+    ]);
   }
   function resume() {
     shell.hidden = true;

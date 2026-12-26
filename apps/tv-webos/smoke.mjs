@@ -55,6 +55,8 @@ try {
   await lobby();
   await tv.evaluate(() => document.dispatchEvent(new KeyboardEvent("keydown", { keyCode: 461 })));
   await tv.keyboard.press("ArrowRight");
+  assert.equal(await tv.evaluate(() => document.activeElement.id), "pairScreens");
+  await tv.keyboard.press("ArrowRight");
   await tv.keyboard.press("Enter");
   await tv.waitForSelector("#address");
   await tv.click("#cancel");
@@ -98,6 +100,10 @@ try {
   await p.getByText("Jdu na to!", { exact: true }).click();
   await p.getByText("Menu", { exact: true }).first().waitFor();
   await p.waitForTimeout(2000);
+  await tv.keyboard.press("Escape");
+  assert.ok(await tv.isVisible("#resume"));
+  assert.ok(await tv.isHidden("#pairScreens"));
+  await tv.keyboard.press("Escape");
   await tv.screenshot({ path: "apps/tv-webos/dist/game.png" });
   await tv.waitForTimeout(5100);
   assert.ok(

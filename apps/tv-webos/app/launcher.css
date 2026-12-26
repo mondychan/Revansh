@@ -147,3 +147,44 @@
 #tvStats[hidden] {
   display: none !important;
 }
+
+.display-toggle:focus,
+.display-menu button:focus {
+  color: #210c31;
+  background: #3fdcae;
+  outline-offset: 1px;
+}
+.display-menu {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+}
+.display-menu.typing-pin > div:first-child {
+  visibility: hidden;
+}
+.display-menu > .tv-keypad {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  grid-template-columns: repeat(3, 150px);
+  grid-gap: 18px;
+  width: auto;
+  padding: 48px;
+  box-shadow: 0 0 0 2000px rgba(20, 6, 32, 0.94);
+}
+.tv-keypad output {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-size: 58px;
+  letter-spacing: 10px;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 20px;
+}
+.display-menu .tv-keypad button {
+  margin: 0;
+  height: 94px;
+  font-size: 40px;
+}

@@ -7,7 +7,7 @@ import { h } from "../shared/dom.ts";
 import { FrameMeter } from "./frame-meter.ts";
 import { GAMES } from "./games.ts";
 import { Lobby } from "./lobby/lobby.ts";
-import { serverOrigin, tvPerformance as tv, updateConnection } from "./platform.ts";
+import { pairing, serverOrigin, tvPerformance as tv, updateConnection } from "./platform.ts";
 import { Remote, selectedScreen } from "./remote.ts";
 import { screenMenu } from "./screen-menu.ts";
 import { ScreenLayer } from "./screens.ts";
@@ -88,7 +88,7 @@ if (tv) {
 }
 stage.append(gameRoot, lobby.root, screens.root);
 document.body.append(stage);
-const updateMenu = screenMenu(session, stage);
+const updateMenu = screenMenu(session, stage, pairing);
 
 /** The stage is always 1920 by 1080 and is scaled to fit, so sizes in games are fixed numbers. */
 function fit(): void {
