@@ -150,39 +150,6 @@
   display: none !important;
 }
 
-/* Reserve one row for the logo, rating and remote action on the 1920 × 1080 stage. */
-.screens[data-phase="lobby"] ~ .display-toggle {
-  top: 62px;
-  right: 96px;
-  left: auto;
-  bottom: auto;
-  transform: none;
-  min-width: 264px;
-  height: 78px;
-  padding: 0 22px;
-  font-size: 28px;
-  border-radius: 22px;
-  white-space: nowrap;
-}
-.screens[data-phase="lobby"] .rating {
-  top: 10px;
-  right: 304px;
-  width: 246px;
-  padding-bottom: 18px;
-  font-size: 24px;
-}
-.screens[data-phase="lobby"] .rating b {
-  font-size: 62px;
-}
-.screens[data-phase="lobby"] .rating small {
-  font-size: 22px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.screens[data-phase="lobby"] .rating i {
-  height: 8px;
-}
 .display-toggle:focus,
 .display-menu button:focus {
   color: #210c31;
