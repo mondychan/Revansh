@@ -115,3 +115,44 @@ it("keeps a TV with a connected phone even after the idle timeout", async () => 
   await displays.join(other, { t: "screen" });
   expect(other.messages.at(-1)?.t).toBe("display");
 });
+it.each(["leave", "timeout", "rejoin", "pressure"])("cleans up after the last phone with %s", async (mode) => {
+  const rooms = new Rooms();
+  const displays = new Displays(rooms, 1, createSimulation);
+  const tv = peer();
+  await displays.join(tv, { t: "screen" });
+  const frame = tv.messages[0];
+  if (frame?.t !== "display") throw new Error("Missing snapshot");
+  const { info } = frame.data as { info: { code: string } };
+  const one = peer(),
+    two = peer();
+  const join = { t: "join" as const, code: info.code, name: "Test" };
+  rooms.receive(one, join);
+  rooms.receive(two, join);
+  rooms.receive(one, { t: "leave" });
+  expect(rooms.size).toBe(1);
+  if (mode === "leave") rooms.receive(two, { t: "leave" });
+  else {
+    rooms.leave(two);
+    vi.advanceTimersByTime(29000);
+    expect(rooms.size).toBe(1);
+    if (mode === "rejoin") {
+      const joined = two.messages[0];
+      if (joined?.t !== "joined") throw new Error("Missing token");
+      const back = peer();
+      rooms.receive(back, { ...join, token: joined.token });
+      vi.advanceTimersByTime(31000);
+      expect(tv.close).not.toHaveBeenCalled();
+      rooms.receive(back, { t: "leave" });
+    } else if (mode === "pressure") {
+      const next = peer();
+      await displays.join(next, { t: "screen" });
+      expect(next.messages[0]?.t).toBe("display");
+      expect(tv.close).toHaveBeenCalledOnce();
+      expect(rooms.size).toBe(1);
+      return;
+    } else vi.advanceTimersByTime(1500);
+  }
+  expect(tv.close).toHaveBeenCalledOnce();
+  expect(rooms.size).toBe(0);
+  expect(vi.getTimerCount()).toBe(0);
+});

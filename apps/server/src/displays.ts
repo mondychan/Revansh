@@ -14,11 +14,13 @@ interface Group {
   last: number;
   absent: number;
   emptySince: number | null;
+  hadPhones: boolean;
   timer?: ReturnType<typeof setTimeout>;
 }
 const bundle = "../dist/simulation.mjs";
 const MAX_SCREENS = 8;
 const GRACE = 60_000;
+const RECONNECT = 30_000;
 const EMPTY_TTL = 10 * 60_000;
 const EVICT_AFTER = 2 * 60_000;
 
@@ -54,7 +56,7 @@ export class Displays {
     let candidate: Group | undefined;
     for (const group of this.groups.values()) {
       if (this.rooms.hasPhones(group.host) || group.emptySince === null) continue;
-      if (group.screens.size && now - group.emptySince < EVICT_AFTER) continue;
+      if (!group.hadPhones && group.screens.size && now - group.emptySince < EVICT_AFTER) continue;
       if (
         !candidate ||
         (group.screens.size === 0 && candidate.screens.size > 0) ||
@@ -97,8 +99,16 @@ export class Displays {
         send: (message) => {
           if (message.t === "error") return peer.send(message);
           if (!group) return;
-          if (message.t === "seat")
-            group.emptySince = this.rooms.hasPhones(host) ? null : (group.emptySince ?? performance.now());
+          if (message.t === "seat") {
+            if (this.rooms.hasPhones(host)) {
+              group.hadPhones = true;
+              group.emptySince = null;
+            } else if (group.hadPhones) {
+              if (message.state === "gone") return this.stop(group, undefined, true);
+              group.emptySince ??= performance.now();
+              group.fresh = true;
+            }
+          }
           try {
             group.simulation.receive(message, message.t === "seat" ? this.rooms.side(host, message.seat) : undefined);
           } catch (error) {
@@ -115,6 +125,7 @@ export class Displays {
         last: performance.now(),
         absent: 0,
         emptySince: performance.now(),
+        hadPhones: false,
         fresh: true,
       };
       this.rooms.receive(host, { t: "host" });
@@ -130,7 +141,7 @@ export class Displays {
   }
   private attach(group: Group, peer: Peer) {
     if (!group.screens.size) group.last = performance.now();
-    if (!this.rooms.hasPhones(group.host)) group.emptySince = performance.now();
+    if (!group.hadPhones) group.emptySince = performance.now();
     group.screens.add(peer);
     group.fresh = true;
     this.viewers.set(peer, group);
@@ -150,14 +161,13 @@ export class Displays {
     const now = performance.now();
     const visible = group.screens.size > 0;
     if (
-      visible &&
       group.emptySince !== null &&
-      now - group.emptySince >= EMPTY_TTL &&
+      now - group.emptySince >= (group.hadPhones ? RECONNECT : EMPTY_TTL) &&
       !this.rooms.hasPhones(group.host)
     )
       return this.stop(group, undefined, true);
     if (!visible && now - group.absent > GRACE) return this.stop(group);
-    if (!visible) {
+    if (!visible || (group.hadPhones && group.emptySince !== null && !group.fresh)) {
       group.last = now;
       group.timer = setTimeout(() => this.run(group), 250);
       group.timer.unref();

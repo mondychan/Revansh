@@ -5,7 +5,7 @@ const failures: Record<string, Record<string, string>> = {
   en: {
     capacity: "All shared rooms are busy. Join an existing room or try again later.",
     screens: "This room already has eight TVs.",
-    expired: "This room closed because no players joined. Create a new room to continue.",
+    expired: "This room closed because no players were connected. Create a new room to continue.",
     "no-room": "TV code not found. Check the code or create a new room.",
     "slow-down": "Too many attempts. Wait a minute before trying again.",
   },

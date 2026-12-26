@@ -47,6 +47,14 @@ export class Remote extends Session {
                 ? "expired"
                 : message.error;
           this.online = false;
+          this.match = null;
+          this.phase = "connecting";
+          this.people.fill(null);
+          this.code = "";
+          this.pin = "";
+          this.menuOpen = false;
+          this.events = [];
+          sessionStorage.removeItem(key);
           this.link.close();
           this.onChange();
         }
