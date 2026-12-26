@@ -38,11 +38,16 @@ export class ScreenLayer {
   /** The game whose rating is on the screen. */
   private rated = "";
 
-  constructor(session: Session, audio: Audio) {
+  constructor(session: Session, audio: Audio, serverOrigin?: string) {
     this.session = session;
     this.audio = audio;
     this.root.append(backdrop(), this.page, this.spot, this.place, this.corner, this.toast);
     void document.fonts.load("900 40px 'Archivo Variable'").then(() => this.fitTitle());
+    if (serverOrigin) {
+      this.address = serverOrigin;
+      this.update();
+      return;
+    }
     if (location.hostname === "localhost" || location.hostname === "127.0.0.1") void this.findAddress();
     void this.findServer();
     void findApp().then((app) => {

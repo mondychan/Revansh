@@ -19,7 +19,11 @@ export class Socket {
     hello: () => ToServer | null,
     onMessage: (message: FromServer) => void,
     onState: (connected: boolean) => void,
+    serverOrigin?: string,
   ) {
+    this.endpoint = serverOrigin
+      ? `${serverOrigin.replace(/^http/, "ws")}/ws`
+      : `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`;
     this.hello = hello;
     this.onMessage = onMessage;
     this.onState = onState;
@@ -66,8 +70,10 @@ export class Socket {
     this.open();
   }
 
+  private readonly endpoint: string;
+
   private open(): void {
-    const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+    const ws = new WebSocket(this.endpoint);
     this.ws = ws;
     ws.onopen = () => {
       this.tries = 0;

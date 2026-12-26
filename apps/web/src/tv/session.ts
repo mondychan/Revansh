@@ -169,7 +169,7 @@ export class Session {
   private resumed = false;
   private readonly socket: Socket;
 
-  constructor() {
+  constructor(serverOrigin?: string) {
     const saved = localStorage.getItem(LANG);
     if (isLang(saved)) this.lang = this.chosenLang = saved;
     // The TV page loads again after an update, in the middle of an evening.
@@ -186,6 +186,7 @@ export class Session {
         this.online = online;
         this.onChange();
       },
+      serverOrigin,
     );
   }
 

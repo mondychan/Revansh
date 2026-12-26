@@ -1,0 +1,129 @@
+#shell,
+#shell * {
+  box-sizing: border-box;
+}
+#shell [hidden],
+#shell[hidden],
+#tip[hidden] {
+  display: none !important;
+}
+#shell {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #2a0f3a radial-gradient(ellipse at 50% 25%, #522a6b, #240c33 78%);
+  font-family: "Archivo Variable", Arial, sans-serif;
+  color: #fff1de;
+}
+#shell.overlay {
+  background: rgba(25, 6, 36, 0.87);
+}
+#panel {
+  width: 57vw;
+  padding: 3.4vh 4vw 4vh;
+  background: #37164b;
+  border: 0.12vw solid #694181;
+  border-radius: 2.4vw;
+  box-shadow: 0 2vh 6vh #1d0a29;
+}
+#shell .brand {
+  display: flex;
+  align-items: center;
+  height: 10vh;
+  margin-bottom: 2vh;
+}
+#shell .brand img:first-child {
+  width: 5.6vw;
+  border-radius: 1.1vw;
+  margin-right: 1.15vw;
+}
+#shell .brand img:last-child {
+  width: 13.8vw;
+}
+#shell h1 {
+  font-size: 3vw;
+  line-height: 1.12;
+  letter-spacing: -0.08vw;
+}
+#shell p {
+  font-size: 1.48vw;
+  line-height: 1.35;
+  color: #e6d5f0;
+  margin-top: 1.3vh;
+  overflow-wrap: break-word;
+}
+#shell #message.error {
+  color: #ffba97;
+}
+#shell label {
+  display: block;
+  font-size: 1.22vw;
+  font-weight: 750;
+  margin: 3.2vh 0 1.3vh;
+}
+#shell input,
+#shell button {
+  border-radius: 0.82vw;
+  font-weight: 680;
+  padding: 1.65vh 1.35vw;
+  font-size: 1.52vw;
+}
+#shell input {
+  display: block;
+  width: 100%;
+  color: #fff1de;
+  background: #210c31;
+  border: 0.12vw solid #9566ad;
+}
+#shell input::placeholder {
+  color: #b7a0c9;
+}
+#shell #hint,
+#shell #footer {
+  color: #ccb3dc;
+  font-size: 1.17vw;
+}
+#shell #footer {
+  margin-top: 2.8vh;
+}
+#buttons {
+  margin-top: 2vh;
+  display: flex;
+  flex-wrap: wrap;
+}
+#shell button {
+  background: #59316f;
+  margin: 1vh 1.1vw 0.6vh 0;
+  cursor: pointer;
+}
+#shell #connect,
+#shell #resume,
+#shell #retry {
+  color: #1d0a29;
+  background: #3fdcae;
+}
+#shell button:focus,
+#shell input:focus {
+  outline: 0.22vw solid #ffc83d;
+  outline-offset: 0.21vw;
+}
+#shell button:hover {
+  box-shadow: 0 0 0 0.18vw #fff1de;
+}
+#tip {
+  position: fixed;
+  right: 4vw;
+  bottom: 5vh;
+  z-index: 9999;
+  padding: 1.5vh 1.4vw;
+  border-radius: 2vw;
+  background: #1d0a29;
+  color: #fff1de;
+  font-size: 1.4vw;
+}

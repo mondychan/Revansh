@@ -1,0 +1,15 @@
+{
+  "id": "org.mondy.revansh",
+  "version": "1.0.0",
+  "vendor": "mondychan",
+  "type": "web",
+  "requiredACG": [],
+  "main": "index.html",
+  "title": "Revansh",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "iconColor": "#2a0f3a",
+  "bgColor": "#2a0f3a",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true
+}

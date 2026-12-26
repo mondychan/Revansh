@@ -5,15 +5,16 @@ import { Audio, type Music, type Recording } from "@gamerr/kit/audio";
 import { drawStats, Pace, QUALITY, rememberPace, savedQuality, takePace } from "@gamerr/kit/stage";
 import { h } from "../shared/dom.ts";
 import { GAMES } from "./games.ts";
-import { keepRoom, takeKeptRoom } from "./kept-room.ts";
 import { Lobby } from "./lobby/lobby.ts";
+import { serverOrigin, updateConnection } from "./platform.ts";
 import { ScreenLayer } from "./screens.ts";
 import { type Phase, Session } from "./session.ts";
 
 const query = new URLSearchParams(location.search);
 
 // Someone typed the short address on a phone.
-if (matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600) location.replace("/play");
+if (!serverOrigin && matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600)
+  location.replace("/play");
 
 const LOBBY_SONG: Music = {
   tempo: 400,
@@ -63,14 +64,12 @@ const takeOver = (): number => {
 const LOBBY_MUSIC: Recording = { url: "/music", gain: 0.6, startAt: takeOver };
 const RESULTS_MUSIC: Recording = { url: "/music", gain: 1 };
 
-await takeKeptRoom();
-keepRoom();
-const session = new Session();
+const session = new Session(serverOrigin);
 const audio = new Audio();
 const stage = h("main", { class: "stage" });
 const gameRoot = h("div", { class: "game" });
 const lobby = new Lobby(session, audio, () => introPlays);
-const screens = new ScreenLayer(session, audio);
+const screens = new ScreenLayer(session, audio, serverOrigin);
 stage.append(gameRoot, lobby.root, screens.root);
 document.body.append(stage);
 
@@ -170,6 +169,7 @@ function changeMusic(): void {
 }
 
 session.onChange = () => {
+  updateConnection(session.online, session.code);
   audio.muted = session.muted;
   hush();
   screens.update();
@@ -180,17 +180,22 @@ session.onChange = () => {
   changeMusic();
 };
 
-void fetch("/music", { method: "HEAD" })
-  .then(
-    ({ status }) => status === 200,
-    () => false,
-  )
-  .then((has) => {
-    hasMusic = has;
-    if (has) void lobby.prepare(LOBBY_MUSIC);
-    else takeOver();
-    changeMusic();
-  });
+if (serverOrigin) {
+  hasMusic = false;
+  takeOver();
+  changeMusic();
+} else
+  void fetch("/music", { method: "HEAD" })
+    .then(
+      ({ status }) => status === 200,
+      () => false,
+    )
+    .then((has) => {
+      hasMusic = has;
+      if (has) void lobby.prepare(LOBBY_MUSIC);
+      else takeOver();
+      changeMusic();
+    });
 
 let last = performance.now();
 const NOTHING: GameEvent[] = [];
