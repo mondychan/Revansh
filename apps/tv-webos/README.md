@@ -1,6 +1,6 @@
 # Revansh for LG webOS TV
 
-[Download the IPK](https://github.com/mondychan/Revansh/releases/tag/webos-v1.1.0-beta.1) for multi-screen support. The stable release is also in the [webOS TV catalog](https://github.com/mondychan/webos-tv-app-catalog). With LG Developer Mode and a paired TV you can also run `ares-install -d TV org.mondy.revansh_1.1.0_all.ipk`. Replace TV with your device name. No root required.
+[Download the IPK](https://github.com/mondychan/Revansh/releases/tag/webos-v1.1.1-beta.2) for multi-screen support. The stable release is also in the [webOS TV catalog](https://github.com/mondychan/webos-tv-app-catalog). With LG Developer Mode and a paired TV you can also run `ares-install -d TV org.mondy.revansh_1.1.1_all.ipk`. Replace TV with your device name. No root required.
 
 ## Getting started
 
@@ -26,7 +26,7 @@ node apps/tv-webos/build.mjs
 pnpm exec playwright install chromium
 node apps/tv-webos/smoke.mjs https://revans.cocoit.cz
 ares-package --no-minify apps/tv-webos/dist/app -o apps/tv-webos/dist
-ares-package -i apps/tv-webos/dist/org.mondy.revansh_1.1.0_all.ipk
+ares-package -i apps/tv-webos/dist/org.mondy.revansh_1.1.1_all.ipk
 ```
 
 The smoke test creates rooms and starts a match. Substitute your own compatible server URL to test locally. Set the environment variable `LEGACY=1` to exercise compatibility helpers. Screenshots go to `apps/tv-webos/dist`. The single Vite bundle is already minified and includes all TV views for local file loading. License notices ship in `licenses.txt`.

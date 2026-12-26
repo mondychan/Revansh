@@ -13,11 +13,14 @@ interface Group {
   fresh: boolean;
   last: number;
   absent: number;
+  emptySince: number | null;
   timer?: ReturnType<typeof setTimeout>;
 }
 const bundle = "../dist/simulation.mjs";
 const MAX_SCREENS = 8;
 const GRACE = 60_000;
+const EMPTY_TTL = 10 * 60_000;
+const EVICT_AFTER = 2 * 60_000;
 
 // Ordinary rooms retain the original relay. Only a multi-screen room has an internal TV.
 export class Displays {
@@ -44,6 +47,24 @@ export class Displays {
     group.screens.delete(peer);
     if (!group.screens.size) group.absent = performance.now();
   }
+  // Prefer an abandoned room. A TV waiting for its players gets a guaranteed
+  // pairing window. Never reclaim a slot while a controller is connected.
+  private reclaim() {
+    const now = performance.now();
+    let candidate: Group | undefined;
+    for (const group of this.groups.values()) {
+      if (this.rooms.hasPhones(group.host) || group.emptySince === null) continue;
+      if (group.screens.size && now - group.emptySince < EVICT_AFTER) continue;
+      if (
+        !candidate ||
+        (group.screens.size === 0 && candidate.screens.size > 0) ||
+        (Boolean(group.screens.size) === Boolean(candidate.screens.size) &&
+          group.emptySince < (candidate.emptySince ?? Infinity))
+      )
+        candidate = group;
+    }
+    if (candidate) this.stop(candidate, undefined, true);
+  }
   async join(peer: Peer, request: ScreenRequest) {
     if (this.has(peer) || this.rooms.has(peer)) return;
     const now = Date.now();
@@ -57,6 +78,7 @@ export class Displays {
       if (group.screens.size >= MAX_SCREENS) return peer.send({ t: "error", error: "full" });
       return this.attach(group, peer);
     }
+    if (this.groups.size + this.pending.size >= this.limit) this.reclaim();
     if (this.groups.size + this.pending.size >= this.limit) return peer.send({ t: "error", error: "full" });
     this.pending.add(peer);
     try {
@@ -75,6 +97,8 @@ export class Displays {
         send: (message) => {
           if (message.t === "error") return peer.send(message);
           if (!group) return;
+          if (message.t === "seat")
+            group.emptySince = this.rooms.hasPhones(host) ? null : (group.emptySince ?? performance.now());
           try {
             group.simulation.receive(message, message.t === "seat" ? this.rooms.side(host, message.seat) : undefined);
           } catch (error) {
@@ -83,7 +107,16 @@ export class Displays {
         },
       };
       const simulation = this.factory(pin, teams, (m) => this.rooms.receive(host, m));
-      group = { pin, host, screens: new Set(), simulation, last: performance.now(), absent: 0, fresh: true };
+      group = {
+        pin,
+        host,
+        screens: new Set(),
+        simulation,
+        last: performance.now(),
+        absent: 0,
+        emptySince: performance.now(),
+        fresh: true,
+      };
       this.rooms.receive(host, { t: "host" });
       if (!this.rooms.has(host)) return;
       this.groups.set(pin, group);
@@ -97,23 +130,32 @@ export class Displays {
   }
   private attach(group: Group, peer: Peer) {
     if (!group.screens.size) group.last = performance.now();
+    if (!this.rooms.hasPhones(group.host)) group.emptySince = performance.now();
     group.screens.add(peer);
     group.fresh = true;
     this.viewers.set(peer, group);
   }
-  private stop(group: Group, error?: unknown) {
+  private stop(group: Group, error?: unknown, idle = false) {
     if (error) console.error("Multi-screen room stopped", error);
     clearTimeout(group.timer);
     this.groups.delete(group.pin);
     this.rooms.drop(group.host);
     for (const peer of group.screens) {
       this.viewers.delete(peer);
+      if (idle) peer.send({ t: "error", error: "no-room" });
       peer.close();
     }
   }
   private run(group: Group) {
     const now = performance.now();
     const visible = group.screens.size > 0;
+    if (
+      visible &&
+      group.emptySince !== null &&
+      now - group.emptySince >= EMPTY_TTL &&
+      !this.rooms.hasPhones(group.host)
+    )
+      return this.stop(group, undefined, true);
     if (!visible && now - group.absent > GRACE) return this.stop(group);
     if (!visible) {
       group.last = now;

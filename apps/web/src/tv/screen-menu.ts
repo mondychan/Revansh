@@ -1,6 +1,29 @@
 import { Remote, selectScreen } from "./remote.ts";
 import type { Session } from "./session.ts";
 
+const failures: Record<string, Record<string, string>> = {
+  en: {
+    capacity: "All shared rooms are busy. Join an existing room or try again later.",
+    screens: "This room already has eight TVs.",
+    expired: "This room closed because no players joined. Create a new room to continue.",
+    "no-room": "TV code not found. Check the code or create a new room.",
+    "slow-down": "Too many attempts. Wait a minute before trying again.",
+  },
+  cs: {
+    capacity: "Všechny společné místnosti jsou obsazené. Připoj se k existující místnosti nebo to zkus později.",
+    screens: "V této místnosti už je osm televizí.",
+    expired: "Místnost se zavřela, protože v ní nebyli žádní hráči. Založ novou.",
+    "no-room": "Tento kód TV neplatí. Zkontroluj ho nebo založ novou místnost.",
+    "slow-down": "Příliš mnoho pokusů. Zkus to znovu za minutu.",
+  },
+  hr: {
+    capacity: "Sve su zajedničke sobe zauzete. Pridruži se postojećoj sobi ili pokušaj kasnije.",
+    screens: "U ovoj sobi već je osam televizora.",
+    expired: "Soba je zatvorena jer nema igrača. Otvori novu sobu.",
+    "no-room": "Provjeri kôd TV-a ili otvori novu sobu.",
+    "slow-down": "Previše pokušaja. Pokušaj ponovno za minutu.",
+  },
+};
 const labels = {
   en: [
     "Screens",
@@ -57,9 +80,11 @@ export function screenMenu(s: Session, stage: HTMLElement) {
   dialog.append(panel);
   stage.append(toggle, dialog);
   const close = () => {
+    if (remote?.failure) return selectScreen();
     dialog.hidden = true;
     toggle.focus();
   };
+  const errorText = () => failures[s.lang]?.[remote?.failure ?? ""] ?? labels[s.lang][7];
   function open() {
     const t = labels[s.lang];
     dialog.hidden = false;
@@ -76,7 +101,11 @@ export function screenMenu(s: Session, stage: HTMLElement) {
       return el;
     }
     add("h1", remote?.pin ? `${t[4]} · ${remote.pin}` : t[0]);
-    add("p", remote?.failure ? t[7] : t[8]);
+    const notice = add("p", remote?.failure ? errorText() : t[8]);
+    if (remote?.failure) {
+      notice.setAttribute("role", "alert");
+      notice.style.color = "#ffc83d";
+    }
     const create = button(t[1], () => selectScreen({}));
     button(t[2], () => selectScreen({ teams: true, side: 0 }));
     add("h2", t[3]);
@@ -98,7 +127,7 @@ export function screenMenu(s: Session, stage: HTMLElement) {
     button(t[9], () => join(0));
     button(t[10], () => join(1));
     if (remote) button(t[5], () => selectScreen());
-    button(t[6], close);
+    if (!remote?.failure) button(t[6], close);
     input.oninput = () => input.classList.remove("invalid");
     create.focus();
   }
@@ -151,13 +180,13 @@ export function screenMenu(s: Session, stage: HTMLElement) {
     toggle.hidden =
       s.phase !== "lobby" && s.phase !== "results" && !s.menuOpen && !remote?.failure && !(remote?.pin && !s.online);
     toggle.textContent = remote?.failure
-      ? t[7]
+      ? t[0]
       : remote?.pin && !s.online
         ? t[11]
         : remote?.pin
           ? `TV · ${remote.pin}${remote.side === undefined ? "" : remote.side === 0 ? " · A" : " · B"}`
           : `${t[0]} · OK`;
-    if (remote?.failure && dialog.hidden) open();
+    if (remote?.failure) open();
   };
   update();
   return update;

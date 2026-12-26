@@ -38,7 +38,15 @@ export class Remote extends Session {
       () => ({ t: "screen", ...choice }),
       (message) => {
         if (message.t === "error") {
-          this.failure = message.error;
+          this.failure =
+            message.error === "full"
+              ? this.choice.pin
+                ? "screens"
+                : "capacity"
+              : message.error === "no-room" && this.pin
+                ? "expired"
+                : message.error;
+          this.online = false;
           this.link.close();
           this.onChange();
         }
