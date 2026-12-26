@@ -45,26 +45,41 @@ try {
   await until(other, (m) => m.d?.s?.on === "lobby");
   send(phone, { t: "up", d: { k: "m", m: { do: "bots", on: false } } });
   menu("start");
+  await until(other, (m) => m.d?.s?.on === "how");
   menu("ready");
   send(other, { t: "up", d: { k: "m", m: { do: "ready" } } });
   await until(a, (m) => m.data?.changes?.phase?.[0] === "open");
   const samples = [];
-  // A held button changes charge from -1 to 0, then the release returns it to -1.
-  for (let i = 0; i < 8; i++) {
-    const down = i % 2 === 0;
-    const readings = [a, b].map((ws) =>
-      until(ws, (m) => {
-        const charge = m.data?.changes?.players?.[0]?.charge;
-        return (down ? charge >= 0 : charge === -1) && performance.now();
-      }),
-    );
+  // Alternate a short steering pulse and neutral. Detect the first change in
+  // acceleration on both sockets. Launches would introduce cooldown and respawn delays.
+  const velocities = [0, 0];
+  const displays = [a, b];
+  for (const [index, ws] of displays.entries()) {
+    ws.on("message", (raw) => {
+      const vx = JSON.parse(raw).data?.changes?.players?.[0]?.vx;
+      if (typeof vx === "number") velocities[index] = vx;
+    });
+  }
+  for (let i = 0; i < 16; i++) {
+    const sign = i % 4 < 2 ? 1 : -1;
+    const active = i % 2 === 0;
+    const readings = displays.map((ws, index) => {
+      let previous = velocities[index];
+      return until(ws, (m) => {
+        const vx = m.data?.changes?.players?.[0]?.vx;
+        if (typeof vx !== "number") return false;
+        const response = (vx - previous) * sign * (active ? 1 : -1) > (active ? 0.2 : 0.01);
+        previous = vx;
+        return response && performance.now();
+      });
+    });
     const before = performance.now();
-    send(phone, { t: "up", d: { k: "i", v: [0, 0, down ? 1 : 0, 1 + (i >> 1), 0, i + 1] } });
+    send(phone, { t: "up", d: { k: "i", v: [active ? sign * 0.35 : 0, 0, 0, 0, 0, i + 1] } });
     const times = await Promise.all(readings);
     samples.push(Math.max(...times) - before);
-    await wait(down ? 100 : 1200);
+    await wait(active ? 85 : 180);
   }
-  console.log("Button to both display sockets (ms)", samples.map((t) => t.toFixed(1)).join(", "));
+  console.log("Steering to both display sockets (ms)", samples.map((t) => t.toFixed(1)).join(", "));
 } finally {
   for (const socket of sockets) socket.close();
 }

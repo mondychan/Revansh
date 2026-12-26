@@ -21,4 +21,4 @@ Use `MAX_MULTI_ROOMS` to limit simultaneous simulations (default 16, zero disabl
 - `pnpm exec vitest run apps/server/src/displays.test.ts apps/server/src/simulation.test.ts` checks resource cleanup, pairing and replication across games.
 - Run `pnpm dev` and then `node tools/multi-screen.mjs http://localhost:5173` with Playwright Chromium installed. To use the packaged client as the second screen, build it with `VITE_TEST_HOOKS=1` and set `WEBOS=1` for the test. Ship a fresh production build without test hooks.
 - `node tools/measure-multi.mjs` measures CPU time and serialized payloads for four simulated controllers after a build. Process RSS includes the shared game library, Node and earlier test cases.
-- `node tools/latency-multi.mjs http://localhost:5173` measures controller sends to the slower of two receiving sockets in a two-player Bumper Arena match. It excludes screen rendering, controller sampling and TV processing.
+- `node tools/latency-multi.mjs http://localhost:5173` measures steering input to the slower of two receiving sockets in a two-player Bumper Arena match. It excludes screen rendering, controller sampling and TV processing.
