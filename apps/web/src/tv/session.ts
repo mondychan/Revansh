@@ -23,7 +23,6 @@ import {
   type Result,
   readUp,
   type Seat,
-  type Side,
   type Skill,
   STEP,
   splitTeams,
@@ -138,7 +137,8 @@ export class Session {
   match: Match<any> | null = null;
   result: Result | null = null;
   readonly ratings: Ratings;
-  readonly sides = new Map<number, Side>();
+  displayIds: number[] = [];
+  readonly byDisplay = new Map<number, number>();
   private readonly prefs: Store;
   private readonly temporary: Store;
   private readonly hosted: boolean;
@@ -423,22 +423,27 @@ export class Session {
     }
     this.seed = (this.seed * 48271 + 11) % 2147483647;
     this.remember();
-    if (
-      this.game.teams &&
-      this.sides.size &&
-      new Set(this.players.map((p) => this.sides.get(p.seat)).filter((side) => side !== undefined)).size === 2
-    ) {
-      for (const seat of seats) {
-        const side = this.sides.get(seat.id);
-        if (side !== undefined && !seat.bot) seat.team = side;
-      }
-    }
-    this.deal(this.game.teams ? splitTeams(createRng(this.seed), seats) : seats);
+    this.deal(this.game.teams ? this.groupTeams(seats) : seats);
     for (const p of this.connected) {
       p.ready = false;
       p.input.release();
     }
     this.enter("how", this.howSeconds);
+  }
+
+  private groupTeams(seats: Seat[]): Seat[] {
+    // A screen is a group, but the game still requires two playable sides.
+    // Unassigned players and bots fill open places before we consider a redraw.
+    if (this.displayIds.length === this.game.teams?.length && this.displayIds.length === 2) {
+      const grouped = seats.map((seat) => {
+        const screen = this.byDisplay.get(seat.id);
+        const team = screen === undefined ? -1 : this.displayIds.indexOf(screen);
+        return !seat.bot && (team === 0 || team === 1) ? ({ ...seat, team } as Seat) : seat;
+      });
+      const sides = splitTeams(createRng(this.seed), grouped);
+      if (teamsReady(sides)) return sides;
+    }
+    return splitTeams(createRng(this.seed), seats);
   }
 
   private deal(seats: readonly Seat[]): void {
@@ -751,7 +756,7 @@ export class Session {
   private seat(seat: number, name: string, state: "on" | "off" | "gone"): void {
     this.people[seat]?.direct?.close();
     if (state === "gone") {
-      this.sides.delete(seat);
+      this.byDisplay.delete(seat);
       this.people[seat] = null;
       this.wishes.delete(seat);
       if (seat === this.ownerSeat) this.ownerSeat = -1;

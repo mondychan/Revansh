@@ -45,7 +45,7 @@ const state = (page) =>
 try {
   const first = await tv();
   await first.click(".display-toggle");
-  await first.getByText("Create team room · A", { exact: true }).click();
+  await first.getByText("Create shared room", { exact: true }).click();
   await first.waitForFunction(() => window.__gamerr?.session.pin);
   const { code, pin } = await state(first);
   assert.match(pin, /^\d{8}$/);
@@ -56,32 +56,41 @@ try {
     if (socket.url().endsWith("/ws")) secondSocket = socket;
   });
   await second.fill(".display-menu input", pin);
-  await second.getByText("Join · B", { exact: true }).click();
+  await second.getByText("Join", { exact: true }).click();
   await second.waitForFunction(() => window.__gamerr?.session.pin);
   assert.equal((await state(second)).code, code);
-  for (const [i, page] of [first, second].entries()) {
+  const ids = [];
+  for (const page of [first, second]) {
     const label = await page
       .locator(".ticket .qr")
       .first()
       .evaluate((el) => el.outerHTML.slice(0, 450));
-    assert.ok(label.includes(`side=${i}`), label);
+    ids.push(Number(label.match(/screen=(\d+)/)?.[1]));
+    assert.ok(ids.at(-1), label);
   }
+  assert.notEqual(ids[0], ids[1]);
   for (let i = 0; i < 4; i++) {
     const phone = new WebSocket(`${base.replace(/^http/, "ws")}/ws`);
     phones.push(phone);
     await once(phone, "open");
-    phone.send(JSON.stringify({ t: "join", code, side: i % 2, name: `Test ${i}` }));
+    phone.send(JSON.stringify({ t: "join", code, screen: ids[i % 2], name: `Test ${i}` }));
   }
   await first.waitForFunction(() => window.__gamerr.players === 4);
   const host = phones[0];
   send(host, "pick", { game: "mind-dial" });
   send(host, "start");
   await second.waitForFunction(() => window.__gamerr.phase === "how");
-  assert.deepEqual((await state(second)).teams, [0, 1, 0, 1]);
+  const teams = (await state(second)).teams;
+  assert.equal(teams[0], teams[2]);
+  assert.equal(teams[1], teams[3]);
+  assert.notEqual(teams[0], teams[1]);
   send(host, "lobby");
   send(host, "pick", { game: "bumper-arena" });
   send(host, "length", { length: "quick" });
   send(host, "start");
+  await second.waitForFunction(
+    () => window.__gamerr.session.game.id === "bumper-arena" && window.__gamerr.phase === "how",
+  );
   for (const p of phones) send(p, "ready");
   await second.waitForFunction(() => window.__gamerr.phase === "playing" && window.__gamerr.ready);
   await first.waitForFunction(() => window.__gamerr.phase === "playing" && window.__gamerr.ready);

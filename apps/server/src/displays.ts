@@ -8,7 +8,7 @@ type ScreenRequest = Extract<ToServer, { t: "screen" }>;
 interface Group {
   pin: string;
   host: Peer;
-  screens: Set<Peer>;
+  screens: Map<Peer, number>;
   simulation: ReturnType<Factory>;
   fresh: boolean;
   last: number;
@@ -47,6 +47,7 @@ export class Displays {
     if (!group) return;
     this.viewers.delete(peer);
     group.screens.delete(peer);
+    group.simulation.screens([...group.screens.values()]);
     if (!group.screens.size) group.absent = performance.now();
   }
   // Prefer an abandoned room. A TV waiting for its players gets a guaranteed
@@ -78,7 +79,7 @@ export class Displays {
       const group = typeof request.pin === "string" && this.groups.get(request.pin);
       if (!group) return peer.send({ t: "error", error: "no-room" });
       if (group.screens.size >= MAX_SCREENS) return peer.send({ t: "error", error: "full" });
-      return this.attach(group, peer);
+      return this.attach(group, peer, request.screen);
     }
     if (this.groups.size + this.pending.size >= this.limit) this.reclaim();
     if (this.groups.size + this.pending.size >= this.limit) return peer.send({ t: "error", error: "full" });
@@ -90,7 +91,7 @@ export class Displays {
       do {
         pin = String(randomInt(10000000, 100000000));
       } while (this.groups.has(pin));
-      const teams = request.teams === true;
+
       let group: Group | undefined;
       const host: Peer = {
         simulated: true,
@@ -110,17 +111,17 @@ export class Displays {
             }
           }
           try {
-            group.simulation.receive(message, message.t === "seat" ? this.rooms.side(host, message.seat) : undefined);
+            group.simulation.receive(message, message.t === "seat" ? this.rooms.screen(host, message.seat) : undefined);
           } catch (error) {
             this.stop(group, error);
           }
         },
       };
-      const simulation = this.factory(pin, teams, (m) => this.rooms.receive(host, m));
+      const simulation = this.factory(pin, (m) => this.rooms.receive(host, m));
       group = {
         pin,
         host,
-        screens: new Set(),
+        screens: new Map(),
         simulation,
         last: performance.now(),
         absent: 0,
@@ -139,10 +140,22 @@ export class Displays {
       peer.send({ t: "error", error: "slow-down" });
     }
   }
-  private attach(group: Group, peer: Peer) {
+  private attach(group: Group, peer: Peer, previous?: number) {
     if (!group.screens.size) group.last = performance.now();
     if (!group.hadPhones) group.emptySince = performance.now();
-    group.screens.add(peer);
+    const used = new Set(group.screens.values());
+    let id = previous;
+    while (
+      !id ||
+      !Number.isSafeInteger(id) ||
+      id < 10000000 ||
+      id >= 100000000 ||
+      String(id) === group.pin ||
+      used.has(id)
+    )
+      id = randomInt(10000000, 100000000);
+    group.screens.set(peer, id);
+    group.simulation.screens([...group.screens.values()]);
     group.fresh = true;
     this.viewers.set(peer, group);
   }
@@ -151,7 +164,7 @@ export class Displays {
     clearTimeout(group.timer);
     this.groups.delete(group.pin);
     this.rooms.drop(group.host);
-    for (const peer of group.screens) {
+    for (const peer of group.screens.keys()) {
       this.viewers.delete(peer);
       if (idle) peer.send({ t: "error", error: "no-room" });
       peer.close();
@@ -177,10 +190,14 @@ export class Displays {
       const frame = group.simulation.tick(Math.min((now - group.last) / 1000, 0.08), visible, group.fresh);
       group.last = now;
       if (frame) {
-        group.fresh = false;
         const message = { t: "display" as const, data: frame };
-        const raw = JSON.stringify(message);
-        for (const peer of group.screens) peer.send(message, raw);
+        if (group.fresh) {
+          for (const [peer, screen] of group.screens) peer.send({ ...message, screen });
+          group.fresh = false;
+        } else {
+          const raw = JSON.stringify(message);
+          for (const peer of group.screens.keys()) peer.send(message, raw);
+        }
       }
     } catch (error) {
       return this.stop(group, error);

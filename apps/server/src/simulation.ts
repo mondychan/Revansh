@@ -2,7 +2,7 @@ import { type FromServer, STEP, type ToServer } from "@gamerr/kit";
 import { applyDelta, difference, type Frame, header, memory } from "../../web/src/tv/display.ts";
 import { Session } from "../../web/src/tv/session.ts";
 
-export function createSimulation(pin: string, teams: boolean, send: (m: ToServer) => void) {
+export function createSimulation(pin: string, send: (m: ToServer) => void) {
   const session = new Session(undefined, { store: memory(), socket: { outdated: false, send } });
   session.online = true;
   let dirty = true;
@@ -19,10 +19,13 @@ export function createSimulation(pin: string, teams: boolean, send: (m: ToServer
     return false;
   };
   return {
-    receive(message: FromServer, side?: 0 | 1) {
-      if (message.t === "seat" && teams && message.state === "on") {
-        if (side === undefined) session.sides.delete(message.seat);
-        else session.sides.set(message.seat, side);
+    screens(ids: number[]) {
+      session.displayIds = ids.sort((a, b) => a - b);
+    },
+    receive(message: FromServer, screen?: number) {
+      if (message.t === "seat" && message.state === "on") {
+        if (screen === undefined) session.byDisplay.delete(message.seat);
+        else session.byDisplay.set(message.seat, screen);
       }
       session.receive(message);
     },
@@ -46,7 +49,7 @@ export function createSimulation(pin: string, teams: boolean, send: (m: ToServer
       if (!info && !(timed && sinceHeader >= 0.5) && !(running && (!slow || elapsed >= 0.065 || session.events.length)))
         return null;
       const frame: Frame = {};
-      if (info) frame.info = header(session, pin, teams);
+      if (info) frame.info = header(session, pin);
       if (timed) {
         frame.timer = session.timer;
         sinceHeader = 0;

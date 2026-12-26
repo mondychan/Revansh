@@ -1,10 +1,10 @@
 # Multi-screen rooms
 
-On the first TV, open **Screens** in the lobby with OK, M or the red remote button. Choose **Create shared room** or **Create team room · A** before inviting phones. This creates a new room. Starting from a classic room does not transfer its players.
+On the first TV, open **Screens** in the lobby with OK, M or the red remote button. Choose **Create shared room** before inviting phones. This creates a new room. Starting from a classic room does not transfer its players.
 
-On each other TV open **Screens**, enter the eight-digit TV code displayed on the first TV and choose **Join · A** or **Join · B**. Either choice works in a shared room. The TV code is available during play by pressing M or the red button. Up to eight screens can join. Use the same server and matching client versions on all TVs. For LG devices build the IPK from this branch using [the webOS instructions](../apps/tv-webos/README.md).
+On each other TV open **Screens**, enter the eight-digit TV code displayed on the first TV and choose **Join**. The TV code is available during play by pressing M or the red button. Up to eight screens can join. Use the same server and matching client versions on all TVs. For LG devices build the IPK from this branch using [the webOS instructions](../apps/tv-webos/README.md).
 
-Players scan their own TV's QR code or use the four-letter phone code. In team rooms, QR joins on both sides preselect A and B in Mind Dial, Signal Words and Three Turns. Manual joins and bots fill the remaining slots. If only one side scans, the usual team draw applies. The host can still move players before the countdown. Each game retains its player count and scoring rules. A shared display takes no seat.
+Players scan their own TV's QR code or use the four-letter phone code. Each TV has its own QR code. Mind Dial, Signal Words and Three Turns use one team per TV when two TVs are connected. Manual joins and bots fill the remaining slots. With more displays than teams, or if either team would have fewer than two players, the game draws its two required sides automatically from one shared pool. Other games ignore these groups. The host can still move players before the countdown. Each game retains its player count and scoring rules. A shared display takes no seat.
 
 Keep the TV code private. Displays receive the complete simulation state, including hidden information needed by some games. Pair only trusted devices. Phone controllers only receive their individual layouts. A TV cannot send player commands on its display connection.
 

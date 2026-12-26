@@ -6,7 +6,7 @@ for (const game of process.argv.slice(2).length
   ? process.argv.slice(2)
   : ["bumper-arena", "kart-racer", "dark-rescue", "trivia-show", "mind-dial", "block-builders", "light-trails"]) {
   let phoneBytes = 0;
-  const sim = createSimulation("12345678", false, (message) => {
+  const sim = createSimulation("12345678", (message) => {
     phoneBytes += Buffer.byteLength(JSON.stringify(message));
   });
   sim.receive({ t: "room", code: "BCDF", token: "test" });

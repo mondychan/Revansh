@@ -27,7 +27,7 @@ interface SeatHolder {
   /** When this phone came first. The audience moves up in this order. */
   arrived: number;
   address: string;
-  side?: 0 | 1;
+  screen?: number;
 }
 
 interface Room {
@@ -86,8 +86,8 @@ export class Rooms {
   hasPhones(peer: Peer) {
     return this.roles.get(peer)?.room.seats.some((s) => s?.peer) ?? false;
   }
-  side(peer: Peer, seat: number) {
-    return this.roles.get(peer)?.room.seats[seat]?.side;
+  screen(peer: Peer, seat: number) {
+    return this.roles.get(peer)?.room.seats[seat]?.screen;
   }
   drop(peer: Peer) {
     const role = this.roles.get(peer);
@@ -220,7 +220,7 @@ export class Rooms {
 
   private join(
     peer: Peer,
-    { code: rawCode, name: rawName, token, seat: before, side }: Extract<ToServer, { t: "join" }>,
+    { code: rawCode, name: rawName, token, seat: before, screen }: Extract<ToServer, { t: "join" }>,
   ): void {
     const guesses = `join ${peer.address}`;
     if (this.count(guesses) >= WRONG_CODES_PER_MINUTE) {
@@ -255,7 +255,7 @@ export class Rooms {
       known && known.token === token
         ? known
         : { token: newToken(), name: "", peer: null, arrived: this.now(), address: "" };
-    if (!known || known.token !== token) holder.side = side === 0 || side === 1 ? side : undefined;
+    if (Number.isSafeInteger(screen)) holder.screen = screen;
     const previous = holder.peer;
     holder.name = cleanText(rawName, MAX_NAME) || holder.name || `Player ${seat + 1}`;
     holder.peer = peer;

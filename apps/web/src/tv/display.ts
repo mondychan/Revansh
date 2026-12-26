@@ -1,4 +1,4 @@
-import type { GameEvent, MatchSetup, Side } from "@gamerr/kit";
+import type { GameEvent, MatchSetup } from "@gamerr/kit";
 import type { Session } from "./session.ts";
 
 export function memory() {
@@ -10,10 +10,9 @@ export function memory() {
   };
 }
 
-export function header(s: Session, pin: string, teams: boolean) {
+export function header(s: Session, pin: string) {
   return {
     pin,
-    teams,
     code: s.code,
     lang: s.lang,
     roomLang: s.roomLang,
@@ -55,8 +54,7 @@ export interface Frame {
 }
 export interface ScreenChoice {
   pin?: string;
-  side?: Side;
-  teams?: boolean;
+  screen?: number;
 }
 
 // A sparse tree of changed fields. A one-element array replaces the whole value.

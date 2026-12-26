@@ -221,8 +221,8 @@ export class ScreenLayer {
     const { game } = session;
     const { text } = this;
     const host = session.host;
-    const side = session instanceof Remote && session.side !== undefined ? `&side=${session.side}` : "";
-    const link = `${this.address}/play?room=${session.code}${side}${session.roomLang ? `&lang=${session.roomLang}` : ""}`;
+    const screen = session instanceof Remote && session.screenId !== undefined ? `&screen=${session.screenId}` : "";
+    const link = `${this.address}/play?room=${session.code}${screen}${session.roomLang ? `&lang=${session.roomLang}` : ""}`;
     const { min, max } = game.players;
     return h(
       "div",

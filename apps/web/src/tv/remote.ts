@@ -21,7 +21,7 @@ export class Remote extends Session {
   private readonly choice: ScreenChoice;
   pin = "";
   failure = "";
-  side?: 0 | 1;
+  screenId?: number;
   private time = 0;
   private readonly link: Socket;
   constructor(choice: ScreenChoice, origin?: string) {
@@ -60,6 +60,7 @@ export class Remote extends Session {
         }
         if (message.t === "display") {
           clearTimeout(timeout);
+          if (message.screen !== undefined) this.screenId = message.screen;
           this.show(message.data as Frame);
         }
       },
@@ -90,11 +91,12 @@ export class Remote extends Session {
       this.online = true;
       this.meta = info;
       this.pin = info.pin;
-      if (this.choice.pin !== info.pin) {
+      if (this.choice.pin !== info.pin || this.choice.screen !== this.screenId) {
+        this.choice.screen = this.screenId;
         this.choice.pin = info.pin;
         sessionStorage.setItem(key, JSON.stringify(this.choice));
       }
-      this.side = info.teams ? (this.choice.side ?? 0) : undefined;
+
       this.hostSeat = info.host;
       this.game = GAMES.find((g) => g.id === info.game) ?? this.game;
       const { phase, lang, code, bots, length, muted, menuOpen, paused, result } = info;

@@ -28,43 +28,37 @@ const labels = {
   en: [
     "Screens",
     "Create shared room",
-    "Create team room · A",
     "Join screen",
     "TV pairing code",
     "Single TV",
     "Close",
     "Cannot connect. Check the TV code or try again.",
     "Scan each TV’s QR code to group players in team games. Creating or joining leaves this room.",
-    "Join · A",
-    "Join · B",
+    "Join",
     "Reconnecting…",
   ],
   cs: [
     "Obrazovky",
     "Založit společnou místnost",
-    "Založit týmovou místnost · A",
     "Připojit TV",
     "Párovací kód TV",
     "Jedna TV",
     "Zavřít",
     "Připojení se nezdařilo. Zkontroluj kód TV nebo to zkus znovu.",
     "V týmových hrách určí tým QR kód na dané TV. Založením nebo připojením opustíš tuto místnost.",
-    "Připojit · A",
-    "Připojit · B",
+    "Připojit",
     "Obnovuji spojení…",
   ],
   hr: [
     "Zasloni",
     "Otvori zajedničku sobu",
-    "Otvori timsku sobu · A",
     "Poveži TV",
     "Kôd za povezivanje TV-a",
     "Jedan TV",
     "Zatvori",
     "Povezivanje nije uspjelo. Provjeri kôd TV-a i pokušaj ponovno.",
     "U timskim igrama QR kôd na TV-u određuje tim. Otvaranjem ili pridruživanjem napuštaš ovu sobu.",
-    "Pridruži se · A",
-    "Pridruži se · B",
+    "Pridruži se",
     "Ponovno povezivanje…",
   ],
 } as const;
@@ -84,7 +78,7 @@ export function screenMenu(s: Session, stage: HTMLElement) {
     dialog.hidden = true;
     toggle.focus();
   };
-  const errorText = () => failures[s.lang]?.[remote?.failure ?? ""] ?? labels[s.lang][7];
+  const errorText = () => failures[s.lang]?.[remote?.failure ?? ""] ?? labels[s.lang][6];
   function open() {
     const t = labels[s.lang];
     dialog.hidden = false;
@@ -100,34 +94,32 @@ export function screenMenu(s: Session, stage: HTMLElement) {
       el.onclick = click;
       return el;
     }
-    add("h1", remote?.pin ? `${t[4]} · ${remote.pin}` : t[0]);
-    const notice = add("p", remote?.failure ? errorText() : t[8]);
+    add("h1", remote?.pin ? `${t[3]} · ${remote.pin}` : t[0]);
+    const notice = add("p", remote?.failure ? errorText() : t[7]);
     if (remote?.failure) {
       notice.setAttribute("role", "alert");
       notice.style.color = "#ffc83d";
     }
     const create = button(t[1], () => selectScreen({}));
-    button(t[2], () => selectScreen({ teams: true, side: 0 }));
-    add("h2", t[3]);
+    add("h2", t[2]);
     const input = document.createElement("input");
     input.inputMode = "numeric";
     input.type = "tel";
     input.maxLength = 8;
-    input.placeholder = t[4];
-    input.setAttribute("aria-label", t[4]);
+    input.placeholder = t[3];
+    input.setAttribute("aria-label", t[3]);
     panel.append(input);
-    function join(side: 0 | 1) {
+    function join() {
       if (!/^\d{8}$/.test(input.value)) {
         input.focus();
         input.classList.add("invalid");
         return;
       }
-      selectScreen({ pin: input.value, side });
+      selectScreen({ pin: input.value });
     }
-    button(t[9], () => join(0));
-    button(t[10], () => join(1));
-    if (remote) button(t[5], () => selectScreen());
-    if (!remote?.failure) button(t[6], close);
+    button(t[8], join);
+    if (remote) button(t[4], () => selectScreen());
+    if (!remote?.failure) button(t[5], close);
     input.oninput = () => input.classList.remove("invalid");
     create.focus();
   }
@@ -182,9 +174,9 @@ export function screenMenu(s: Session, stage: HTMLElement) {
     toggle.textContent = remote?.failure
       ? t[0]
       : remote?.pin && !s.online
-        ? t[11]
+        ? t[9]
         : remote?.pin
-          ? `TV · ${remote.pin}${remote.side === undefined ? "" : remote.side === 0 ? " · A" : " · B"}`
+          ? `TV · ${remote.pin}`
           : `${t[0]} · OK`;
     if (remote?.failure) open();
   };
