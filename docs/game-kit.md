@@ -4,7 +4,7 @@
 
 ## A match
 
-`create(setup)` makes the state. `step(state, inputs, emit)` runs 60 times a second. `controls(state, seat, lang)` says what a phone shows. `bot(...)` plays a seat. `result(state)` ends the match. A co-op game also has `outcome(state)`, and then the whole team wins or loses. The TV page is the only place where a match runs.
+`create(setup)` makes the state. `step(state, inputs, emit)` runs 60 times a second. `controls(state, seat, lang)` says what a phone shows. `bot(...)` plays a seat. `result(state)` ends the match. A co-op game also has `outcome(state)`, and then the whole team wins or loses. A competitive game with a one-seat challenge supplies `soloOutcome(state)` for that seat. Other player counts use the normal rankings. The TV page is the only place where a match runs.
 
 - State is plain data: objects, arrays, numbers, strings. Tests turn it into JSON.
 - Keep the generator from `createRng(setup.seed)` in the state, and draw every random number from it. Bots use the `rng` they are given.

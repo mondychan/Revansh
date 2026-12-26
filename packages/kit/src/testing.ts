@@ -16,7 +16,7 @@ export function setup(count: number, seed = 1, length: MatchSetup["length"] = "q
 
 export interface MatchReport {
   result: Result | null;
-  /** Only from co-operative games. */
+  /** Co-operative or solo challenge result. */
   outcome: Outcome | null;
   seconds: number;
   /** Fingerprint of the final state. Equal matches have equal fingerprints. */
@@ -52,7 +52,7 @@ export function playMatch<S>(
   }
   return {
     result: match.result,
-    outcome: game.outcome?.(match.state) ?? null,
+    outcome: match.outcome,
     seconds: match.seconds,
     hash: fingerprint(match.state),
     events,

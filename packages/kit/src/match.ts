@@ -1,5 +1,5 @@
 import type { Input } from "./controls.ts";
-import type { Emit, Game, MatchSetup, Result, Skill } from "./game.ts";
+import type { Emit, Game, MatchSetup, Outcome, Result, Skill } from "./game.ts";
 import { STEP } from "./game.ts";
 import { MAX_SEATS } from "./players.ts";
 import { createRng, type Rng } from "./random.ts";
@@ -27,6 +27,12 @@ export class Match<State> {
     this.state = initial ?? game.create(setup);
     this.botSeats = new Set(setup.seats.filter((s) => s.bot).map((s) => s.id));
     this.botRng = Array.from({ length: MAX_SEATS }, (_, i) => createRng(setup.seed * 31 + i * 7919 + 1));
+  }
+
+  get outcome(): Outcome | null {
+    if (!this.result) return null;
+    if (this.setup.seats.length === 1 && this.game.soloOutcome) return this.game.soloOutcome(this.state);
+    return this.game.outcome?.(this.state) ?? null;
   }
 
   get seconds(): number {

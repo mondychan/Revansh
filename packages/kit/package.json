@@ -13,6 +13,7 @@
     "./questions": "./src/questions.ts",
     "./doodles": "./src/doodles.ts",
     "./hand": "./src/hand.ts",
+    "./arena": "./src/arena.ts",
     "./dom": "./src/dom.ts",
     "./nouns": "./src/nouns.ts",
     "./content": "./src/content.ts"

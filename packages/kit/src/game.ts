@@ -134,7 +134,7 @@ export type GameKind = (typeof GAME_KINDS)[number];
  * The whole contract between a game and the platform. A game folder's `index.ts` exports one of
  * these as its default export.
  *
- * `create`, `step`, `controls`, `bot`, `result` and `outcome` must be pure: no DOM, no clock, no
+ * `create`, `step`, `controls`, `bot`, `result`, `outcome` and `soloOutcome` must be pure: no DOM, no clock, no
  * `Math.random()`. The same setup and inputs must always give the same match.
  */
 export interface Game<State = unknown> {
@@ -181,6 +181,8 @@ export interface Game<State = unknown> {
    * `result`, only each player's award.
    */
   outcome?(state: Readonly<State>): Outcome | null;
+  /** A target replaces the podium only when a competitive match has a single seat. */
+  soloOutcome?(state: Readonly<State>): Outcome | null;
 
   /**
    * Ids of content that this match has used, such as questions or words. The TV remembers them and hands

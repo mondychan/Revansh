@@ -65,7 +65,9 @@ export function testShare(share: number, of: number): void {
               if (team) expect(teams, lang).toHaveProperty(team.id);
             }
           }
-          expect(outcome !== null, "a co-operative match ends with an outcome").toBe(game.outcome !== undefined);
+          expect(outcome !== null, "co-operative matches and solo challenges end with an outcome").toBe(
+            game.outcome !== undefined || (count === 1 && game.soloOutcome !== undefined),
+          );
           if (outcome) {
             for (const lang of game.texts.languages)
               expect(game.texts.in(lang).outcomes, lang).toHaveProperty(outcome.id);

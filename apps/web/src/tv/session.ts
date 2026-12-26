@@ -239,9 +239,9 @@ export class Session {
     return this.match?.setup.seats.find((s) => s.id === seat)?.name ?? this.people[seat]?.name ?? "";
   }
 
-  /** How a co-operative match ended, or null. */
+  /** How a co-operative match or solo challenge ended, or null. */
   get outcome(): Outcome | null {
-    return (this.result && this.match?.game.outcome?.(this.match.state)) ?? null;
+    return this.match?.outcome ?? null;
   }
 
   /** Who won, for every screen. */
