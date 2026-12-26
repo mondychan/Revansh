@@ -32,9 +32,11 @@ export class Stage {
   readonly quality: Quality;
   readonly stats: DrawStats;
   readonly pace: Pace;
+  private readonly fixed: boolean;
   private readonly kept = new Set<object>();
 
   constructor(root: HTMLElement, quality: Quality) {
+    this.fixed = (window as Window & { revanshTV?: { fixed: boolean } }).revanshTV?.fixed === true;
     this.quality = quality;
     const settings = QUALITY[quality];
     this.renderer = new WebGLRenderer({
@@ -55,7 +57,7 @@ export class Stage {
   }
 
   draw(scene: Scene, camera: Camera, dt: number): void {
-    if (this.pace.frame(dt)) {
+    if (!this.fixed && this.pace.frame(dt)) {
       this.stats.scale = this.pace.scale;
       this.resize();
     }

@@ -38,6 +38,7 @@ export class ScreenLayer {
   private toastFor = 0;
   /** The game whose rating is on the screen. */
   private rated = "";
+  warnLatency?: (person: import("./session.ts").Person) => boolean;
   private latencyRefresh = 0;
 
   constructor(session: Session, audio: Audio, serverOrigin?: string) {
@@ -128,7 +129,15 @@ export class ScreenLayer {
     if (session.phase === "lobby" && this.latencyRefresh <= 0) {
       this.latencyRefresh = 2;
       for (const p of session.players)
-        if (isSlow(p)) {
+        if (this.warnLatency) {
+          const label = this.page.querySelector(`.seats li:nth-child(${p.seat + 1}) .seat-points`);
+          if (label)
+            label.textContent = this.warnLatency(p)
+              ? this.text.highLatency(p.delay ?? 0)
+              : p.points > 0
+                ? this.text.points(p.points)
+                : "";
+        } else if (isSlow(p)) {
           const label = this.page.querySelector(`.seats li:nth-child(${p.seat + 1}) .seat-points`);
           if (label) label.textContent = this.text.highLatency(p.delay ?? 0);
         }
@@ -296,9 +305,19 @@ export class ScreenLayer {
             { class: `seat${person.connected ? "" : " away"}`, "--c": seatLook(seat).color },
             badge(seat) as unknown as Node,
             h("span", { class: "seat-name" }, person.name),
-            isSlow(person)
-              ? h("span", { class: "seat-points" }, text.highLatency(person.delay ?? 0))
-              : person.points > 0 && h("span", { class: "seat-points" }, text.points(person.points)),
+            this.warnLatency
+              ? h(
+                  "span",
+                  { class: "seat-points" },
+                  this.warnLatency(person)
+                    ? text.highLatency(person.delay ?? 0)
+                    : person.points > 0
+                      ? text.points(person.points)
+                      : "",
+                )
+              : isSlow(person)
+                ? h("span", { class: "seat-points" }, text.highLatency(person.delay ?? 0))
+                : person.points > 0 && h("span", { class: "seat-points" }, text.points(person.points)),
           );
         }),
       ),

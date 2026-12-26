@@ -120,7 +120,11 @@ export class Remote extends Session {
     if (frame.delays)
       for (const [seat, delay] of frame.delays) {
         const person = this.people[seat];
-        if (person) person.delay = delay;
+        if (person) {
+          person.delay = delay;
+          // Multi-screen hosts forward only the smoothed phone-to-server delay.
+          this.onPing?.(person, delay);
+        }
       }
     if (frame.timer !== undefined) this.timer = frame.timer;
     if (frame.setup) {

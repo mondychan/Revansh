@@ -567,6 +567,14 @@
   animation: none !important;
 }
 
+.dr.dr-balanced :is(.dr-body, .dr-pupils, .dr-head, .dr-pencil) {
+  animation: none;
+}
+
+.dr.dr-performance :is(.dr-card, .dr-strip, .dr-desk) {
+  transition: none;
+}
+
 @keyframes dr-breathe {
   50% {
     transform: scale(1.012, 0.975);

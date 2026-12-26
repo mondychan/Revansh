@@ -1,4 +1,5 @@
 import { createRng, rand } from "@gamerr/kit";
+import type { Steps } from "@gamerr/kit/stage";
 import {
   BoxGeometry,
   type BufferGeometry,
@@ -47,7 +48,7 @@ export class Course {
   private readonly sliders: Mesh[] = [];
   private readonly buttons: { mesh: Mesh; r: number; kick: number }[] = [];
   private readonly flag = new Group();
-  private readonly cloth: Mesh;
+  private cloth!: Mesh;
   private readonly gold = new Group();
   private readonly marks: { mesh: InstancedMesh; from: Point; along: Point; length: number; pace: number }[] = [];
   private readonly matrix = new Matrix4();
@@ -56,11 +57,18 @@ export class Course {
   private readonly size = new Vector3();
   private goldSize = 1;
 
-  constructor(hole: Hole, number: string, paint: Paint) {
+  constructor(hole: Hole) {
     this.hole = hole;
+  }
+
+  *build(number: string, paint: Paint): Steps<void> {
+    const { hole } = this;
     this.felt(paint);
+    yield;
     this.patches();
+    yield;
     this.obstacles(paint);
+    yield;
     this.cup(paint);
     this.cloth = this.pole(number);
     if (hole.gold) {

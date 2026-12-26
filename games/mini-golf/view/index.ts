@@ -23,10 +23,11 @@ import type { Text } from "../text/en.ts";
 import { texts } from "../text/index.ts";
 import { Ball, Stitches } from "./balls.ts";
 import { Bits } from "./bits.ts";
-import { Course, type Paint } from "./course.ts";
+import type { Course, Paint } from "./course.ts";
 import { Hud } from "./hud.ts";
 import { feltTexture, holeTexture, matTexture, rulerTexture, softTexture } from "./paint.ts";
-import { buildProps, MAT } from "./props.ts";
+import { HoleBuild, nextHole } from "./prepare.ts";
+import { MAT } from "./props.ts";
 import { SONG } from "./song.ts";
 
 const HOME = new Vector3(0, 55, 31.5);
@@ -49,6 +50,8 @@ class GolfView implements View<State> {
   private readonly stitches = new Stitches();
   private readonly bits: Bits;
   private readonly hud: Hud;
+  private readonly tv = Boolean((window as Window & { revanshTV?: unknown }).revanshTV);
+  private pending?: HoleBuild;
   private course: Course | null = null;
   private props: Mesh | null = null;
   private built = "";
@@ -124,10 +127,18 @@ class GolfView implements View<State> {
     this.bits.update(dt);
     this.hud.update(state, dt);
     this.stage.draw(this.scene, this.camera, dt);
+    if (this.tv && !this.pending && state.phase !== "intro" && state.phase !== "over") {
+      const next = nextHole(state);
+      if (next) {
+        this.pending = new HoleBuild(next.hole, next.index, this.paint);
+        this.pending.prepare((course) => void this.warm(course));
+      }
+    }
   }
 
   dispose(): void {
     this.ctx.audio.play(null);
+    this.discardPending();
     this.clear();
     for (const { group } of this.balls.values()) free(group);
     free(this.scene);
@@ -142,13 +153,32 @@ class GolfView implements View<State> {
     this.clear();
     this.built = key;
     const hole = holeOf(state);
-    this.course = new Course(hole, state.playoff ? "!" : String(state.hole + 1), this.paint);
-    this.props = buildProps(hole, state.hole * 31 + 7);
+    if (this.pending && (this.pending.hole !== hole || this.pending.index !== state.hole)) this.discardPending();
+    const build = this.pending ?? new HoleBuild(hole, state.hole, this.paint);
+    this.pending = undefined;
+    ({ course: this.course, props: this.props } = build.take());
     this.scene.add(this.course.group, this.props);
     this.stitches.clear();
     this.near = 1;
     this.ctx.audio.intensity = 0;
-    this.stage.renderer.compile(this.scene, this.camera);
+    if (!this.tv) this.stage.renderer.compile(this.scene, this.camera);
+  }
+
+  private async warm(course: Course): Promise<void> {
+    const { renderer } = this.stage;
+    try {
+      // Without parallel shaders compileAsync can still block the TV's UI thread.
+      if (renderer.extensions.has("KHR_parallel_shader_compile")) {
+        await renderer.compileAsync(course.group, this.camera, this.scene);
+      }
+    } catch {
+      // Prewarming is optional. The renderer can retry at draw time.
+    }
+  }
+
+  private discardPending(): void {
+    this.pending?.discard((root) => free(root, [this.paint.felt, this.paint.ruler, this.paint.hole]));
+    this.pending = undefined;
   }
 
   private clear(): void {

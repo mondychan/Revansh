@@ -1,4 +1,5 @@
 import { createRng, type Rng, rand, randRange } from "@gamerr/kit";
+import type { Steps } from "@gamerr/kit/stage";
 import {
   BoxGeometry,
   type BufferGeometry,
@@ -29,7 +30,7 @@ const THINGS: readonly { room: number; count: number; make(rng: Rng): BufferGeom
 const pick = <T>(rng: Rng, items: readonly T[]) => items[Math.floor(rand(rng) * items.length)] as T;
 
 /** Sewing things on the mat around a hole, as one mesh. */
-export function buildProps(hole: Hole, seed: number): Mesh {
+export function* buildProps(hole: Hole, seed: number): Steps<Mesh> {
   const rng = createRng(seed);
   const placed: { x: number; z: number; r: number }[] = [];
   const parts: BufferGeometry[] = [];
@@ -45,6 +46,7 @@ export function buildProps(hole: Hole, seed: number): Mesh {
           .translate(x, MAT, z),
       );
       made++;
+      yield;
     }
   }
   const mesh = new Mesh(

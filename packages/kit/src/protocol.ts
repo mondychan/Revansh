@@ -156,9 +156,35 @@ export type DownMessage =
 
 export type JoinError = "no-room" | "full" | "slow-down" | "removed";
 
+// Only simulation phase labels may enter the private timing report.
+export const TV_PHASES =
+  "act after again aim answer beat bench bet between bow bowl break brief call challenge chips choose climb clue corridor count curtain dial dive dock done door draw duel duelEnd end fallen fate fight fly gather goal grid guess help hop intro keys knock land last leave lie lights look lost meet noGuess open over payout pick place plan play playoff podium point post question race read ready remember result results reveal ride right roll rolloff run saved score scores secret set settle setup show shuffle skipped table talk tally throw tip title truth turn verdict vote voteDrawing voteMistake votes walk won work write zip".split(
+    " ",
+  );
+
 /** Messages between a page and the server. Optional diagnostics sample ping and screen metadata. */
 export type ToServer =
-  | { t: "frames"; frames: number; duration: number; busy: number; worst: number }
+  | {
+      t: "frames";
+      frames: number;
+      duration: number;
+      busy: number;
+      worst: number;
+      webos?: {
+        over100: number;
+        over250: number;
+        over500: number;
+        humans: number;
+        bots: number;
+        preset: "high" | "balanced" | "performance";
+        width: number;
+        height: number;
+        stage: "connecting" | "lobby" | "how" | "countdown" | "playing" | "results";
+        gamePhase?: string;
+        initMs?: number;
+        disposeMs?: number;
+      };
+    }
   | { t: "screen"; pin?: string; screen?: number }
   | { t: "host"; code?: string; token?: string }
   /** `seat` is where this phone sat before. It counts only when the server has lost the room. */

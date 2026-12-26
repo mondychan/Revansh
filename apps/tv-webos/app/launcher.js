@@ -45,6 +45,26 @@
       "exit",
     ]);
   }
+  const modes = ["auto", "high", "balanced", "performance"];
+  let quality = "auto";
+  try {
+    const stored = localStorage.getItem("revansh.quality");
+    if (modes.includes(stored)) quality = stored;
+  } catch (_error) {}
+  function label() {
+    get("quality").textContent = `Quality · ${quality[0].toUpperCase()}${quality.slice(1)}`;
+  }
+  label();
+  get("quality").onclick = () => {
+    quality = modes[(modes.indexOf(quality) + 1) % modes.length];
+    label();
+    try {
+      localStorage.setItem("revansh.quality", quality);
+    } catch (_error) {}
+    window.revanshTV.quality = quality;
+    if (window.revanshTV.applyQuality) window.revanshTV.applyQuality();
+    get("message").textContent = "Quality changes take effect in the lobby or at the next game.";
+  };
   function stats(enabled) {
     get("tvStats").hidden = !enabled;
     get("statsToggle").textContent = enabled ? "Hide stats" : "Show stats";
@@ -61,7 +81,7 @@
     resume();
   };
   function menu() {
-    show("menu", "Server settings", active, ["resume", "edit", "statsToggle", "exit"]);
+    show("menu", "Server settings", active, ["resume", "edit", "quality", "statsToggle", "exit"]);
   }
   function resume() {
     shell.hidden = true;
@@ -127,7 +147,7 @@
     }
     active = origin;
     show("waiting", "Connecting…", origin, ["edit", "exit"]);
-    window.revanshTV = { origin, connection };
+    window.revanshTV = { origin, connection, quality, preset: "balanced", fixed: false };
     watch();
     const script = document.createElement("script");
     script.src = "game.js";

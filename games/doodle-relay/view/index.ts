@@ -28,6 +28,9 @@ import "./office.css";
 const PAGE = 600;
 /** Seconds in which a drawing draws itself. */
 const REPLAY = 2.3;
+type Preset = "high" | "balanced" | "performance";
+const tvPreset = () => (window as Window & { revanshTV?: { preset: Preset } }).revanshTV?.preset;
+const pageSize = (preset?: Preset) => (preset === "performance" ? 360 : preset === "balanced" ? 480 : PAGE);
 /** Width of the strip that the TV can show, and the space between two cards. */
 const ROOM = 1728;
 const GAP = 36;
@@ -74,9 +77,15 @@ class Page {
   }
 
   /** `part` goes from 0 to 1. */
-  draw(part: number): void {
-    const points = Math.ceil(this.total * part);
-    if (points === this.shown) return;
+  draw(part: number, preset?: Preset): void {
+    // Keep the reveal on the game clock. On slower TVs avoid repainting every stroke every frame.
+    const size = preset ? pageSize(preset) : this.canvas.width;
+    if (preset === "performance") part = 1;
+    if (preset === "balanced") part = Math.floor(part * 28) / 28;
+    // Changing preset mid-reveal must never erase ink that was already visible.
+    const points = Math.max(preset ? this.shown : 0, Math.ceil(this.total * part));
+    if (points === this.shown && size === this.canvas.width) return;
+    if (size !== this.canvas.width) this.canvas.width = this.canvas.height = size;
     this.shown = points;
     const c = this.canvas.getContext("2d") as CanvasRenderingContext2D;
     c.clearRect(0, 0, this.canvas.width, this.canvas.width);
@@ -107,6 +116,7 @@ class Office implements View<State> {
   private seen = -1;
   private lastSecond = 0;
   private scratch = 0;
+  private preset?: Preset;
 
   constructor(ctx: ViewContext) {
     this.ctx = ctx;
@@ -137,8 +147,19 @@ class Office implements View<State> {
   }
 
   render(state: Readonly<State>, dt: number, _ahead: number, events: readonly GameEvent[]): void {
+    const preset = tvPreset();
+    if (this.preset !== preset) {
+      this.preset = preset;
+      this.root.classList.toggle("calm", this.ctx.reducedMotion || preset === "performance");
+      this.root.classList.toggle("dr-balanced", preset === "balanced");
+      this.root.classList.toggle("dr-performance", preset === "performance");
+      if (preset === "performance") {
+        for (const animation of this.root.getAnimations?.({ subtree: true }) ?? []) animation.cancel();
+      }
+    }
     const key = `${state.phase}|${state.step}|${state.showing}`;
-    if (key !== this.key) {
+    const changed = key !== this.key;
+    if (changed) {
       this.key = key;
       this.turn(state);
     }
@@ -150,15 +171,18 @@ class Office implements View<State> {
     this.clock.classList.toggle("late", timed && left <= 10);
     this.tick(timed ? left : 0);
     const vote = voteNow(state);
+    // During a reveal, scores can change only when the verdict appears.
+    const seen = state.phase === "show" ? seenOf(state) : 0;
+    const scoreChanged = !preset || changed || (state.phase === "show" && seen !== this.seen && seen > state.steps);
     for (const p of state.players) {
       const clerk = this.clerks.get(p.seat) as Clerk;
       clerk.busy -= dt;
       clerk.root.classList.toggle("busy", working && !p.done && clerk.busy > 0);
       clerk.root.classList.toggle("done", working ? p.done : vote !== null && p.votes[vote] !== null);
       clerk.root.classList.toggle("works", working);
-      setText(clerk.score, scoreOf(state, p).toLocaleString(this.ctx.lang));
+      if (scoreChanged) setText(clerk.score, scoreOf(state, p).toLocaleString(this.ctx.lang));
     }
-    if (state.phase === "show") this.show(state, dt);
+    if (state.phase === "show") this.show(state, dt, seen);
   }
 
   dispose(): void {
@@ -240,12 +264,13 @@ class Office implements View<State> {
       const hearts = el("div", "dr-hearts");
       hearts.append(picture("", "0 0 24 24", HEART), el("b", "", "0"));
       const card = el("div", `dr-card ${entry.page ? "page" : "text"}`);
-      const page = entry.page ? new Page(entry.page, PAGE) : null;
+      const page = entry.page ? new Page(entry.page, pageSize(this.preset)) : null;
       card.append(page ? page.canvas : words(entry.text === NOTHING ? NOTHING : text.quote(entry.text)), by, hearts);
       add(card, page ? WIDTH.page : WIDTH.text, page, hearts);
     }
     this.width = x - GAP;
     this.strip.replaceChildren(...this.cards.map((c) => c.root));
+    if (this.preset === "performance") return;
     this.strip.classList.add("jump");
     this.follow(0);
     void this.strip.offsetWidth;
@@ -260,9 +285,8 @@ class Office implements View<State> {
     this.strip.style.transform = `translate(${960 - middle * scale}px, ${all ? (1 - scale) * 130 : 0}px) scale(${scale})`;
   }
 
-  private show(state: Readonly<State>, dt: number): void {
+  private show(state: Readonly<State>, dt: number, seen: number): void {
     const letter = state.letters[state.showing] as Letter;
-    const seen = seenOf(state);
     if (seen !== this.seen) {
       this.seen = seen;
       this.cards.forEach((card, i) => {
@@ -275,7 +299,7 @@ class Office implements View<State> {
     letter.entries.forEach((entry, i) => {
       const card = this.cards[i + 1];
       if (!card || i >= seen) return;
-      card.page?.draw(Math.min(1, Math.max(0, (state.age - (beats[i] as number) - 0.25) / REPLAY)));
+      card.page?.draw(Math.min(1, Math.max(0, (state.age - (beats[i] as number) - 0.25) / REPLAY)), this.preset);
       if (card.page?.moving) this.scribble(dt);
       if (!card.hearts) return;
       card.hearts.classList.toggle("some", entry.hearts.length > 0);
@@ -343,6 +367,7 @@ class Office implements View<State> {
 
   /** Every letter flies to the next clerk. */
   private fly(state: Readonly<State>): void {
+    if (this.preset === "performance") return;
     const n = state.players.length;
     state.players.forEach((p, i) => {
       const from = this.clerks.get(p.seat);
@@ -362,6 +387,7 @@ class Office implements View<State> {
   }
 
   private hop(seat: number, power: number): void {
+    if (this.preset === "performance" || this.preset === "balanced") return;
     const body = this.clerks.get(seat)?.root.querySelector(".dr-body");
     if (this.ctx.reducedMotion) return;
     body?.animate(

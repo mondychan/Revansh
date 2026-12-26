@@ -22,7 +22,14 @@ try {
     });
   const errors = [];
   const connections = [];
-  tv.on("websocket", (ws) => connections.push(ws.url()));
+  const reports = [];
+  tv.on("websocket", (ws) => {
+    connections.push(ws.url());
+    ws.on("framesent", ({ payload }) => {
+      const message = JSON.parse(String(payload));
+      if (message.t === "frames") reports.push(message.webos);
+    });
+  });
   tv.on("pageerror", (err) => {
     errors.push(err.message);
     console.error(err.message.slice(0, 200));
@@ -53,6 +60,12 @@ try {
   await tv.click("#cancel");
   assert.ok(await tv.isHidden("#tvStats"));
   await tv.keyboard.press("Escape");
+  assert.equal(await tv.textContent("#quality"), "Quality · Auto");
+  await tv.focus("#quality");
+  for (const mode of ["High", "Balanced", "Performance"]) {
+    await tv.keyboard.press("Enter");
+    assert.equal(await tv.textContent("#quality"), `Quality · ${mode}`);
+  }
   await tv.click("#statsToggle");
   await tv.waitForFunction(() => document.querySelector("#tvStats")?.textContent.includes("FPS"));
   await lobby();
@@ -60,6 +73,10 @@ try {
   await lobby();
   await tv.keyboard.press("Escape");
   assert.ok(await tv.isVisible("#tvStats"));
+  await tv.waitForFunction(() => document.querySelector("#tvStats")?.textContent.includes("Performance"));
+  assert.equal(await tv.textContent("#quality"), "Quality · Performance");
+  await tv.click("#quality");
+  await tv.waitForFunction(() => document.querySelector("#tvStats")?.textContent.includes("Auto · Balanced"));
   await tv.click("#statsToggle");
   assert.ok(await tv.isHidden("#tvStats"));
   await tv.keyboard.press("Escape");
@@ -82,6 +99,10 @@ try {
   await p.getByText("Menu", { exact: true }).first().waitFor();
   await p.waitForTimeout(2000);
   await tv.screenshot({ path: "apps/tv-webos/dist/game.png" });
+  await tv.waitForTimeout(5100);
+  assert.ok(
+    reports.some((r) => r?.humans === 1 && r.bots > 0 && r.initMs >= 0 && r.width > 0 && r.preset === "balanced"),
+  );
   assert.deepEqual(errors, []);
   console.log("Setup, remote, reconnect, failed switch, phone join and match start passed", base);
 } finally {

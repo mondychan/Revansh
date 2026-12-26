@@ -155,6 +155,7 @@ export class Session {
   autostart = 0;
   /** Most simulation steps in one picture. Tests raise it, because they draw very slowly. */
   catchUp = 5;
+  onPing?: (person: Person, sample: unknown) => void;
   onChange: () => void = () => {};
   /** A player did something in the lobby. True when it hit the beat, which the phone then feels. */
   onHop: (seat: number) => boolean = () => false;
@@ -700,7 +701,13 @@ export class Session {
       case "from": {
         const person = this.people[message.seat];
         const up = readUp(message.d);
-        if (person && up) this.fromPhone(person, up);
+        if (person && up) {
+          if (this.onPing && up.k === "p") {
+            const raw = message.d;
+            this.onPing(person, raw && typeof raw === "object" && "sample" in raw ? raw.sample : undefined);
+          }
+          this.fromPhone(person, up);
+        }
         return;
       }
       case "error":

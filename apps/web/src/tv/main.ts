@@ -7,7 +7,7 @@ import { h } from "../shared/dom.ts";
 import { FrameMeter } from "./frame-meter.ts";
 import { GAMES } from "./games.ts";
 import { Lobby } from "./lobby/lobby.ts";
-import { serverOrigin, updateConnection } from "./platform.ts";
+import { serverOrigin, tvPerformance as tv, updateConnection } from "./platform.ts";
 import { Remote, selectedScreen } from "./remote.ts";
 import { screenMenu } from "./screen-menu.ts";
 import { ScreenLayer } from "./screens.ts";
@@ -74,6 +74,18 @@ const stage = h("main", { class: "stage" });
 const gameRoot = h("div", { class: "game" });
 const lobby = new Lobby(session, audio, () => introPlays);
 const screens = new ScreenLayer(session, audio, serverOrigin);
+function applyLobbyQuality() {
+  if (!tv || session.match) return;
+  tv.select();
+  lobby.configure(tv.settings.preset !== "high", tv.fixed);
+}
+if (tv) {
+  tv.settings.applyQuality = applyLobbyQuality;
+  applyLobbyQuality();
+  const monitor = tv;
+  session.onPing = (person, raw) => monitor.sample(person, raw);
+  screens.warnLatency = (person) => person.connected && monitor.warn(person);
+}
 stage.append(gameRoot, lobby.root, screens.root);
 document.body.append(stage);
 const updateMenu = screenMenu(session, stage);
@@ -112,14 +124,26 @@ async function openView(): Promise<void> {
   const match = session.match;
   if (viewOf === match) return;
   const pace = takePace();
-  if (viewOf && pace) rememberPace(viewOf.game.id, pace);
+  if (!tv && viewOf && pace) rememberPace(viewOf.game.id, pace);
   viewOf = match;
   const ticket = ++loading;
+  const closing = tv && view ? performance.now() : undefined;
   view?.dispose();
+  if (closing !== undefined) tv?.disposed(closing);
   view = null;
   gameRoot.replaceChildren();
-  if (!match) return;
+  if (!match) {
+    if (tv) applyLobbyQuality();
+    return;
+  }
+  const opened = tv ? performance.now() : 0;
+  tv?.begin();
   try {
+    // Give the instructions and pending input a turn before constructing the next WebGL scene.
+    if (tv) {
+      await new Promise<void>((done) => requestAnimationFrame(() => setTimeout(done, 0)));
+      if (ticket !== loading) return;
+    }
     // Pictures with writing are drawn once, so every letter has to be here before.
     await document.fonts.load("900 40px 'Archivo Variable'", "Aačćđšž").catch(() => {});
     const files = await match.game.loadView().catch((error: unknown) => {
@@ -136,11 +160,13 @@ async function openView(): Promise<void> {
       seats: match.setup.seats,
       lang: match.setup.lang ?? "en",
       audio,
-      quality: savedQuality(match.game.id),
-      reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
+      quality: tv ? tv.select(match.game.id) : savedQuality(match.game.id),
+      reducedMotion: tv?.reduced || matchMedia("(prefers-reduced-motion: reduce)").matches,
     });
-    if (ticket === loading) view = made;
-    else made.dispose();
+    if (ticket === loading) {
+      view = made;
+      tv?.ready(opened, gameRoot);
+    } else made.dispose();
   } catch (error) {
     crash(error);
   }
@@ -203,7 +229,7 @@ if (serverOrigin) {
       changeMusic();
     });
 
-const meter = new FrameMeter(session, document.getElementById("tvStats"));
+const meter = new FrameMeter(session, document.getElementById("tvStats"), tv);
 let last = performance.now();
 const NOTHING: GameEvent[] = [];
 
@@ -218,7 +244,7 @@ function frame(now: number): void {
     session.tick(dt, waiting);
     screens.tick(dt);
     lobby.tick(dt);
-    if (view && session.match) {
+    if (view && session.match && !(tv && session.phase === "results")) {
       const events = session.events.length > 0 ? session.events : NOTHING;
       session.events = [];
       view.render(session.match.state, dt, session.phase === "playing" ? session.ahead : 0, events);

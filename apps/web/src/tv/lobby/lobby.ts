@@ -27,7 +27,16 @@ export class Lobby {
   private show: Show | null = null;
   private loading = false;
   private flat = wasSlow();
+  private simple = false;
+  private fixed = false;
   private lastBeat = 0;
+
+  configure(simple: boolean, fixed: boolean): void {
+    this.simple = simple;
+    this.fixed = fixed;
+    if (simple) this.close();
+    this.update();
+  }
 
   constructor(session: Session, audio: Audio, unknown: () => boolean) {
     this.session = session;
@@ -50,7 +59,7 @@ export class Lobby {
       this.close();
       return;
     }
-    if (!this.show && !this.flat) void this.build();
+    if (!this.show && !this.flat && !this.simple) void this.build();
     this.fill();
   }
 
@@ -94,11 +103,11 @@ export class Lobby {
     this.loading = true;
     try {
       const { Show } = await import("./show.ts");
-      if (this.open) {
-        this.show = new Show(this.root, savedQuality(ID), this.rhythm, this.audio, this.calm);
+      if (this.open && !this.simple) {
+        this.show = new Show(this.root, this.fixed ? "high" : savedQuality(ID), this.rhythm, this.audio, this.calm);
         // Some TVs take the drawing away when they are short of memory.
-        this.show.stage.renderer.domElement.addEventListener("webglcontextlost", () => {
-          if (this.show) this.giveUp("The TV took the 3D drawing away");
+        this.show.stage.renderer.domElement.addEventListener("webglcontextlost", (event) => {
+          if (this.show?.stage.renderer.domElement === event.target) this.giveUp("The TV took the 3D drawing away");
         });
         document.body.classList.add("in-3d");
         this.fill();
@@ -131,7 +140,7 @@ export class Lobby {
     if (!show) return;
     this.show = null;
     document.body.classList.remove("in-3d");
-    if (!this.flat) rememberPace(ID, show.stage.pace, false);
+    if (!this.flat && !this.fixed) rememberPace(ID, show.stage.pace, false);
     show.dispose();
     this.root.replaceChildren();
   }
