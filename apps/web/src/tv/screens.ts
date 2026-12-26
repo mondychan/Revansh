@@ -10,6 +10,7 @@ import { pages } from "../shared/text/index.ts";
 import wordmark from "../shared/wordmark.svg";
 import { GAMES } from "./games.ts";
 import { askServer, homeInReach, maySwitch, type Server, STAY } from "./home.ts";
+import { Remote } from "./remote.ts";
 import { isSlow, type Phase, type Session } from "./session.ts";
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -49,7 +50,7 @@ export class ScreenLayer {
       return;
     }
     if (location.hostname === "localhost" || location.hostname === "127.0.0.1") void this.findAddress();
-    void this.findServer();
+    if (!(session instanceof Remote)) void this.findServer();
     void findApp().then((app) => {
       this.app = app;
       if (app) this.update();
@@ -220,7 +221,8 @@ export class ScreenLayer {
     const { game } = session;
     const { text } = this;
     const host = session.host;
-    const link = `${this.address}/play?room=${session.code}${session.roomLang ? `&lang=${session.roomLang}` : ""}`;
+    const side = session instanceof Remote && session.side !== undefined ? `&side=${session.side}` : "";
+    const link = `${this.address}/play?room=${session.code}${side}${session.roomLang ? `&lang=${session.roomLang}` : ""}`;
     const { min, max } = game.players;
     return h(
       "div",

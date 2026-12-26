@@ -43,6 +43,7 @@ const store = {
 
 type Problem = keyof Text["problems"];
 
+const side = query.get("side") === "0" ? 0 : query.get("side") === "1" ? 1 : undefined;
 let code = cleanCode(query.get("room") ?? "");
 let seat = -1;
 let lostSince = 0;
@@ -70,7 +71,7 @@ function connect(name: string): void {
   link.socket = new Socket(
     () => {
       const token = store.token(code);
-      return { t: "join", code, name: store.name, ...(token ? { token } : {}), ...(seat >= 0 ? { seat } : {}) };
+      return { t: "join", code, side, name: store.name, ...(token ? { token } : {}), ...(seat >= 0 ? { seat } : {}) };
     },
     receive,
     (online) => status(online ? null : "reconnecting"),
@@ -96,7 +97,8 @@ function receive(message: FromServer): void {
       if (tvThere) {
         tellLang();
         // Votes are not urgent, and a TV should not hold a direct line to a whole audience.
-        if (seat < MAX_SEATS) void link.connect();
+        if (seat < MAX_SEATS && !message.simulated) void link.connect();
+        else link.disconnect();
       } else link.disconnect();
       return;
     case "down":
@@ -105,7 +107,7 @@ function receive(message: FromServer): void {
     case "error":
       if (message.error === "full") {
         status("full");
-        setTimeout(() => link.socket?.send({ t: "join", code, name: store.name }), 5000);
+        setTimeout(() => link.socket?.send({ t: "join", code, side, name: store.name }), 5000);
         return;
       }
       if (message.error === "no-room" && seat >= 0) {

@@ -807,3 +807,81 @@ body {
     animation: none;
   }
 }
+.display-toggle,
+.display-menu button,
+.display-menu input {
+  font:
+    750 29px "Archivo Variable",
+    sans-serif;
+  color: #fff1de;
+  background: #59316f;
+  border: 0;
+  border-radius: 18px;
+  padding: 16px 21px;
+  cursor: pointer;
+}
+.display-toggle {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  font-size: 25px;
+  padding: 8px 20px;
+}
+.display-menu {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 100;
+  background: #1b082bd9;
+}
+.display-menu[hidden],
+.display-toggle[hidden] {
+  display: none;
+}
+.display-menu > div {
+  width: 970px;
+  background: #37164b;
+  color: #fff1de;
+  border: 2px solid #81539c;
+  border-radius: 44px;
+  padding: 55px;
+}
+.display-menu h2 {
+  margin-top: 24px;
+  font-size: 34px;
+}
+.display-menu h1 {
+  font-size: 52px;
+  line-height: 1.15;
+}
+.display-menu p {
+  font-size: 30px;
+  line-height: 1.4;
+  margin: 20px 0;
+}
+.display-menu input {
+  display: block;
+  width: 100%;
+  margin: 24px 0;
+  background: #210c31;
+  letter-spacing: 3px;
+}
+.display-menu button {
+  margin: 8px 14px 8px 0;
+}
+.display-menu input.invalid {
+  background: #83354b;
+}
+.display-menu button:focus,
+.display-toggle:focus,
+.display-menu input:focus {
+  outline: 5px solid #ffc83d;
+  outline-offset: 3px;
+}
+.display-menu button:hover,
+.display-toggle:hover {
+  background: #703b8c;
+}

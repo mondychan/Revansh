@@ -158,9 +158,10 @@ export type JoinError = "no-room" | "full" | "slow-down" | "removed";
 
 /** Messages between a page and the server. The server never looks inside `d`. */
 export type ToServer =
+  | { t: "screen"; pin?: string; side?: 0 | 1; teams?: boolean }
   | { t: "host"; code?: string; token?: string }
   /** `seat` is where this phone sat before. It counts only when the server has lost the room. */
-  | { t: "join"; code: string; name: string; token?: string; seat?: number }
+  | { t: "join"; code: string; name: string; token?: string; seat?: number; side?: 0 | 1 }
   /** This phone gives up its seat. */
   | { t: "leave" }
   | { t: "to"; seat: number; d: DownMessage }
@@ -171,12 +172,13 @@ export type ToServer =
 
 export type FromServer =
   /** First on every connection: which build of the pages the server has. */
+  | { t: "display"; data: unknown }
   | { t: "version"; version: string }
   | { t: "room"; code: string; token: string }
   | { t: "seat"; seat: number; name: string; state: "on" | "off" | "gone" }
   | { t: "from"; seat: number; d: unknown }
   | { t: "joined"; seat: number; token: string; name: string }
-  | { t: "tv"; on: boolean }
+  | { t: "tv"; on: boolean; simulated?: boolean }
   | { t: "down"; d: DownMessage }
   | { t: "error"; error: JoinError };
 

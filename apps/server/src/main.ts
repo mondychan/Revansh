@@ -7,6 +7,7 @@ import { WebSocketServer } from "ws";
 import { MAX_MESSAGE_BYTES, type ToServer } from "../../../packages/kit/src/index.ts";
 import { homeAddress, homeHost, isAtHome, visitorAddress } from "./address.ts";
 import { appIn } from "./app-file.ts";
+import { Displays } from "./displays.ts";
 import { answerChecks, Homes, newProof, readHome, TELL_EVERY, tellPublicServer } from "./homes.ts";
 import { readRange } from "./range.ts";
 import { type Peer, Rooms } from "./rooms.ts";
@@ -32,6 +33,7 @@ const IDLE_MS = 30_000;
 const MAX_WAITING_BYTES = 1_000_000;
 
 const rooms = new Rooms(Date.now, Number(process.env.MAX_ROOMS) || undefined);
+const displays = new Displays(rooms, Number(process.env.MAX_MULTI_ROOMS ?? 16));
 const homes = new Homes();
 const proof = newProof();
 /** The address that a device at home used to open this server. A container has no other way to know it. */
@@ -101,10 +103,10 @@ server.on("upgrade", (req, socket, head) => {
     connections.set(address, (connections.get(address) ?? 0) + 1);
     const peer: Peer = {
       address,
-      send: (message) => {
+      send: (message, serialized) => {
         if (ws.readyState !== ws.OPEN) return;
         if (ws.bufferedAmount > MAX_WAITING_BYTES) ws.terminate();
-        else ws.send(JSON.stringify(message));
+        else ws.send(serialized ?? JSON.stringify(message));
       },
       close: () => ws.close(),
     };
@@ -112,7 +114,7 @@ server.on("upgrade", (req, socket, head) => {
     let alive = true;
     let idleSince = Date.now();
     const heartbeat = setInterval(() => {
-      if (rooms.has(peer)) idleSince = Date.now();
+      if (rooms.has(peer) || displays.has(peer)) idleSince = Date.now();
       if (!alive || Date.now() - idleSince > IDLE_MS) return ws.terminate();
       alive = false;
       ws.ping();
@@ -125,7 +127,9 @@ server.on("upgrade", (req, socket, head) => {
       const text = String(data);
       if (!rooms.allows(peer, text.length)) return;
       const message = parse(text);
-      if (message) rooms.receive(peer, message);
+      if (!message || displays.has(peer)) return;
+      if (message.t === "screen") void displays.join(peer, message);
+      else rooms.receive(peer, message);
     });
     ws.on("error", () => ws.terminate());
     ws.on("close", () => {
@@ -133,6 +137,7 @@ server.on("upgrade", (req, socket, head) => {
       const left = (connections.get(address) ?? 1) - 1;
       if (left > 0) connections.set(address, left);
       else connections.delete(address);
+      displays.leave(peer);
       rooms.leave(peer);
     });
   });

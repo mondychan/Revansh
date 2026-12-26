@@ -17,6 +17,7 @@ COPY package.json ./
 COPY --from=build /out/node_modules ./node_modules
 COPY --from=build /app/packages/kit ./packages/kit
 COPY --from=build /app/apps/server ./apps/server
+COPY --from=build /app/apps/server/dist ./apps/server/dist
 COPY --from=build /app/apps/web/dist ./apps/web/dist
 USER node
 EXPOSE 5173

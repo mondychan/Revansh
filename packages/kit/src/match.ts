@@ -19,11 +19,12 @@ export class Match<State> {
   readonly audience = new Set<number>();
   private readonly inputs: Input[] = [];
 
-  constructor(game: Game<State>, setup: MatchSetup, skill: Skill = "normal") {
+  constructor(game: Game<State>, setup: MatchSetup, skill: Skill = "normal", initial?: State) {
     this.game = game;
     this.setup = setup;
     this.skill = skill;
-    this.state = game.create(setup);
+    // A display joining a running match already has the authoritative state.
+    this.state = initial ?? game.create(setup);
     this.botSeats = new Set(setup.seats.filter((s) => s.bot).map((s) => s.id));
     this.botRng = Array.from({ length: MAX_SEATS }, (_, i) => createRng(setup.seed * 31 + i * 7919 + 1));
   }

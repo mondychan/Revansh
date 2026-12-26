@@ -7,6 +7,8 @@ import { h } from "../shared/dom.ts";
 import { GAMES } from "./games.ts";
 import { Lobby } from "./lobby/lobby.ts";
 import { serverOrigin, updateConnection } from "./platform.ts";
+import { Remote, selectedScreen } from "./remote.ts";
+import { screenMenu } from "./screen-menu.ts";
 import { ScreenLayer } from "./screens.ts";
 import { type Phase, Session } from "./session.ts";
 
@@ -64,7 +66,8 @@ const takeOver = (): number => {
 const LOBBY_MUSIC: Recording = { url: "/music", gain: 0.6, startAt: takeOver };
 const RESULTS_MUSIC: Recording = { url: "/music", gain: 1 };
 
-const session = new Session(serverOrigin);
+const choice = selectedScreen();
+const session = choice ? new Remote(choice, serverOrigin) : new Session(serverOrigin);
 const audio = new Audio();
 const stage = h("main", { class: "stage" });
 const gameRoot = h("div", { class: "game" });
@@ -72,6 +75,7 @@ const lobby = new Lobby(session, audio, () => introPlays);
 const screens = new ScreenLayer(session, audio, serverOrigin);
 stage.append(gameRoot, lobby.root, screens.root);
 document.body.append(stage);
+const updateMenu = screenMenu(session, stage);
 
 /** The stage is always 1920 by 1080 and is scaled to fit, so sizes in games are fixed numbers. */
 function fit(): void {
@@ -169,7 +173,8 @@ function changeMusic(): void {
 }
 
 session.onChange = () => {
-  updateConnection(session.online, session.code);
+  updateMenu();
+  updateConnection(session.online, session.code, session instanceof Remote && !!session.failure);
   audio.muted = session.muted;
   hush();
   screens.update();

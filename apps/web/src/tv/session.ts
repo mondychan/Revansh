@@ -23,6 +23,7 @@ import {
   type Result,
   readUp,
   type Seat,
+  type Side,
   type Skill,
   STEP,
   splitTeams,
@@ -81,10 +82,15 @@ const SEEN = "gamerr:seen:";
 const MAX_SEEN = 15_000;
 const OPTIONS = "gamerr:options:";
 
-const optionsOf = (game: AnyGame): Record<string, string> =>
-  chosen(game.options ?? [], JSON.parse(localStorage.getItem(OPTIONS + game.id) ?? "{}") as Record<string, string>);
+type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+export interface Transport {
+  send: Socket["send"];
+  outdated: boolean;
+}
+const optionsOf = (game: AnyGame, store: Store): Record<string, string> =>
+  chosen(game.options ?? [], JSON.parse(store.getItem(OPTIONS + game.id) ?? "{}") as Record<string, string>);
 
-const seenIn = (game: string): string[] => JSON.parse(localStorage.getItem(SEEN + game) ?? "[]") as string[];
+const seenIn = (game: string, store: Store): string[] => JSON.parse(store.getItem(SEEN + game) ?? "[]") as string[];
 
 /** Thumbs that hammer make no more jumps than anybody can see. */
 const HOP_MS = 150;
@@ -131,7 +137,11 @@ export class Session {
   // biome-ignore lint/suspicious/noExplicitAny: the state belongs to whichever game is running.
   match: Match<any> | null = null;
   result: Result | null = null;
-  readonly ratings = new Ratings();
+  readonly ratings: Ratings;
+  readonly sides = new Map<number, Side>();
+  private readonly prefs: Store;
+  private readonly temporary: Store;
+  private readonly hosted: boolean;
   /** Seconds left in the how-to and countdown phases. */
   timer = 0;
   /** True when no person is connected, so the match waits. */
@@ -152,7 +162,7 @@ export class Session {
   private chosenLang: Lang | null = null;
   /** Set by the first host. Later only a host who picks a language changes it, not one who just arrives. */
   private room: { lang: Lang; picked: boolean } | null = null;
-  private hostSeat = -1;
+  protected hostSeat = -1;
   /** Whoever opened the evening. They are the host again as soon as they return. */
   private ownerSeat = -1;
   private seed = (Math.random() * 2 ** 31) | 0;
@@ -167,18 +177,26 @@ export class Session {
   private resume: { players: number; together: number; left: number } | null = null;
   /** The running match was started that way. */
   private resumed = false;
-  private readonly socket: Socket;
+  private readonly socket: Transport;
 
-  constructor(serverOrigin?: string) {
-    const saved = localStorage.getItem(LANG);
+  constructor(serverOrigin?: string, adapter?: { socket: Transport; store: Store }) {
+    this.hosted = !!adapter;
+    this.prefs = adapter?.store ?? localStorage;
+    this.temporary = adapter?.store ?? sessionStorage;
+    this.ratings = new Ratings(this.prefs);
+    if (adapter) {
+      this.socket = adapter.socket;
+      return;
+    }
+    const saved = this.prefs.getItem(LANG);
     if (isLang(saved)) this.lang = this.chosenLang = saved;
     // The TV page loads again after an update, in the middle of an evening.
-    this.room = JSON.parse(sessionStorage.getItem(ROOM_LANG) ?? "null") as Session["room"];
+    this.room = JSON.parse(this.temporary.getItem(ROOM_LANG) ?? "null") as Session["room"];
     if (this.room && !this.chosenLang) this.lang = this.room.lang;
     this.restoreEvening();
     this.socket = new Socket(
       () => {
-        const saved = JSON.parse(sessionStorage.getItem(ROOM) ?? "{}") as { code?: string; token?: string };
+        const saved = JSON.parse(this.temporary.getItem(ROOM) ?? "{}") as { code?: string; token?: string };
         return { t: "host", ...saved };
       },
       (message) => this.receive(message),
@@ -311,6 +329,7 @@ export class Session {
     this.resume = null;
     switch (m.do) {
       case "pick":
+        if (this.hosted && this.phase !== "lobby") return;
         this.game = GAMES.find((g) => g.id === m.game) ?? this.game;
         this.hop(person);
         break;
@@ -321,8 +340,12 @@ export class Session {
         this.length = m.length;
         break;
       case "option":
+        if (this.hosted && !this.game.options?.some((o) => o.id === m.id && o.values.includes(m.value))) return;
         // Kept on the TV, so a group finds its own rules again. `chosen` ignores what the game does not have.
-        localStorage.setItem(OPTIONS + this.game.id, JSON.stringify({ ...optionsOf(this.game), [m.id]: m.value }));
+        this.prefs.setItem(
+          OPTIONS + this.game.id,
+          JSON.stringify({ ...optionsOf(this.game, this.prefs), [m.id]: m.value }),
+        );
         break;
       case "skill":
         this.skill = m.skill;
@@ -335,7 +358,7 @@ export class Session {
         this.rename();
         break;
       case "tv-lang":
-        localStorage.setItem(LANG, m.lang);
+        this.prefs.setItem(LANG, m.lang);
         this.chosenLang = m.lang;
         this.chooseLang();
         break;
@@ -400,6 +423,16 @@ export class Session {
     }
     this.seed = (this.seed * 48271 + 11) % 2147483647;
     this.remember();
+    if (
+      this.game.teams &&
+      this.sides.size &&
+      new Set(this.players.map((p) => this.sides.get(p.seat)).filter((side) => side !== undefined)).size === 2
+    ) {
+      for (const seat of seats) {
+        const side = this.sides.get(seat.id);
+        if (side !== undefined && !seat.bot) seat.team = side;
+      }
+    }
     this.deal(this.game.teams ? splitTeams(createRng(this.seed), seats) : seats);
     for (const p of this.connected) {
       p.ready = false;
@@ -415,10 +448,10 @@ export class Session {
         seats,
         seed: this.seed,
         length: this.length,
-        seen: seenIn(this.game.id),
+        seen: seenIn(this.game.id, this.prefs),
         filter: this.filter,
         lang: this.lang,
-        options: optionsOf(this.game),
+        options: optionsOf(this.game, this.prefs),
       },
       this.skill,
     );
@@ -455,7 +488,7 @@ export class Session {
 
   /** The options that count in a match of the picked length, in words. */
   private optionRows(lang: Lang): OptionRow[] {
-    const now = optionsOf(this.game);
+    const now = optionsOf(this.game, this.prefs);
     const texts = this.game.texts.in(lang).options ?? {};
     return (this.game.options ?? [])
       .filter((o) => this.length === "full" || !o.onlyFull)
@@ -487,7 +520,7 @@ export class Session {
 
   private setRoom(room: Session["room"]): void {
     this.room = room;
-    sessionStorage.setItem(ROOM_LANG, JSON.stringify(room));
+    this.temporary.setItem(ROOM_LANG, JSON.stringify(room));
   }
 
   /** The TV never changes during a match: its words are already in the picture. */
@@ -510,13 +543,13 @@ export class Session {
     const { match } = this;
     const shown = match?.game.shown?.(match.state);
     if (!match || !shown?.length) return;
-    const all = new Set(seenIn(match.game.id));
+    const all = new Set(seenIn(match.game.id, this.prefs));
     for (const id of shown) {
       // Seen again means most recent again.
       all.delete(id);
       all.add(id);
     }
-    localStorage.setItem(SEEN + match.game.id, JSON.stringify([...all].slice(-MAX_SEEN)));
+    this.prefs.setItem(SEEN + match.game.id, JSON.stringify([...all].slice(-MAX_SEEN)));
   }
 
   private enter(phase: Phase, seconds = 0): void {
@@ -535,7 +568,7 @@ export class Session {
     if (this.phase !== "lobby" || !this.online || !(this.socket.outdated || this.incomplete)) return;
     const { bots, length, skill, muted, filter } = this;
     const evening: Evening = { game: this.game.id, bots, length, skill, muted, filter, start: this.startAfter };
-    sessionStorage.setItem(EVENING, JSON.stringify(evening));
+    this.temporary.setItem(EVENING, JSON.stringify(evening));
     location.reload();
   }
 
@@ -556,9 +589,9 @@ export class Session {
   }
 
   private restoreEvening(): void {
-    const saved = sessionStorage.getItem(EVENING);
+    const saved = this.temporary.getItem(EVENING);
     if (!saved) return;
-    sessionStorage.removeItem(EVENING);
+    this.temporary.removeItem(EVENING);
     const { game, start, ...settings } = JSON.parse(saved) as Evening;
     Object.assign(this, settings);
     const found = GAMES.find((g) => g.id === game);
@@ -639,11 +672,11 @@ export class Session {
     this.onChange();
   }
 
-  private receive(message: FromServer): void {
+  receive(message: FromServer): void {
     switch (message.t) {
       case "room":
         this.code = message.code;
-        sessionStorage.setItem(ROOM, JSON.stringify({ code: message.code, token: message.token }));
+        this.temporary.setItem(ROOM, JSON.stringify({ code: message.code, token: message.token }));
         // The server now says who is here. After a restart that is nobody at first.
         for (const person of this.connected) {
           person.connected = false;
@@ -692,7 +725,7 @@ export class Session {
         return;
       }
       case "r":
-        void this.shortcut(person, up.sdp);
+        if (!this.hosted) void this.shortcut(person, up.sdp);
         return;
     }
   }
@@ -718,6 +751,7 @@ export class Session {
   private seat(seat: number, name: string, state: "on" | "off" | "gone"): void {
     this.people[seat]?.direct?.close();
     if (state === "gone") {
+      this.sides.delete(seat);
       this.people[seat] = null;
       this.wishes.delete(seat);
       if (seat === this.ownerSeat) this.ownerSeat = -1;

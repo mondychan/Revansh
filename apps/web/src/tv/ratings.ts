@@ -57,13 +57,18 @@ type Votes = Record<string, Record<string, number>>;
 
 /** The votes of this TV. They stay on it, under a random number for each phone and without names. */
 export class Ratings {
-  private readonly votes: Votes = JSON.parse(localStorage.getItem(STORE) ?? "{}") as Votes;
+  private readonly votes: Votes;
+  private readonly store: Pick<Storage, "getItem" | "setItem">;
+  constructor(store: Pick<Storage, "getItem" | "setItem"> = localStorage) {
+    this.store = store;
+    this.votes = JSON.parse(store.getItem(STORE) ?? "{}") as Votes;
+  }
 
   /** A phone has one vote for each game. A new one replaces it. */
   vote(game: string, phone: string, value: number): void {
     const { [phone]: _, ...others } = this.votes[game] ?? {};
     this.votes[game] = Object.fromEntries([...Object.entries(others), [phone, value]].slice(-MAX_VOTES));
-    localStorage.setItem(STORE, JSON.stringify(this.votes));
+    this.store.setItem(STORE, JSON.stringify(this.votes));
   }
 
   of(game: string): Rating | undefined {

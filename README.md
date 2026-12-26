@@ -5,6 +5,8 @@
 
 ![The lobby: a code to scan, and everybody who has joined](docs/images/lobby.jpg)
 
+For one game on several TVs, open **Screens** in the lobby. [Pair screens and set up room teams](docs/multi-screen.md).
+
 On LG TVs you can [install the webOS app](apps/tv-webos/README.md) and save your server address.
 
 Open a page on the TV, scan the code, and play. _Revansh_ comes from the Croatian _revanš_, a rematch: the one thing this wants your friends to ask for.

@@ -63,7 +63,12 @@
         fail(`No room received from ${active}. Check the address and your network.`);
     }, 15000);
   }
-  function connection(online, code) {
+  function connection(online, code, pairingFailed) {
+    if (pairingFailed) {
+      clearTimeout(timer);
+      resume();
+      return;
+    }
     if (!online || !code) {
       if (ready) {
         ready = false;
@@ -102,6 +107,7 @@
     }
     if (sessionStorage.getItem("revansh.current") !== origin) {
       for (const item of ["gamerr:room", "gamerr:room-lang", "gamerr:evening"]) sessionStorage.removeItem(item);
+      sessionStorage.removeItem("revansh.display");
       sessionStorage.setItem("revansh.current", origin);
     }
     active = origin;
@@ -126,6 +132,7 @@
   document.addEventListener(
     "keydown",
     (event) => {
+      if (shell.hidden && document.querySelector(".display-menu:not([hidden])")) return;
       const code = event.keyCode;
       if (code === 461 || code === 27) {
         event.preventDefault();

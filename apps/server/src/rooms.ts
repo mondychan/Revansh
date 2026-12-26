@@ -15,7 +15,8 @@ import {
 export interface Peer {
   /** Where the connection comes from, for limits. */
   address: string;
-  send(message: FromServer): void;
+  simulated?: boolean;
+  send(message: FromServer, serialized?: string): void;
   close(): void;
 }
 
@@ -26,6 +27,7 @@ interface SeatHolder {
   /** When this phone came first. The audience moves up in this order. */
   arrived: number;
   address: string;
+  side?: 0 | 1;
 }
 
 interface Room {
@@ -81,6 +83,24 @@ export class Rooms {
     this.maxRooms = maxRooms;
   }
 
+  hasPhones(peer: Peer) {
+    return this.roles.get(peer)?.room.seats.some((s) => s?.peer) ?? false;
+  }
+  side(peer: Peer, seat: number) {
+    return this.roles.get(peer)?.room.seats[seat]?.side;
+  }
+  drop(peer: Peer) {
+    const role = this.roles.get(peer);
+    if (role?.seat !== "tv") return;
+    const { room } = role;
+    this.leave(peer);
+    this.rooms.delete(room.code);
+    for (const holder of room.seats)
+      if (holder?.peer) {
+        this.roles.delete(holder.peer);
+        holder.peer.close();
+      }
+  }
   get size(): number {
     return this.rooms.size;
   }
@@ -200,7 +220,7 @@ export class Rooms {
 
   private join(
     peer: Peer,
-    { code: rawCode, name: rawName, token, seat: before }: Extract<ToServer, { t: "join" }>,
+    { code: rawCode, name: rawName, token, seat: before, side }: Extract<ToServer, { t: "join" }>,
   ): void {
     const guesses = `join ${peer.address}`;
     if (this.count(guesses) >= WRONG_CODES_PER_MINUTE) {
@@ -235,6 +255,7 @@ export class Rooms {
       known && known.token === token
         ? known
         : { token: newToken(), name: "", peer: null, arrived: this.now(), address: "" };
+    if (!known || known.token !== token) holder.side = side === 0 || side === 1 ? side : undefined;
     const previous = holder.peer;
     holder.name = cleanText(rawName, MAX_NAME) || holder.name || `Player ${seat + 1}`;
     holder.peer = peer;
@@ -247,7 +268,7 @@ export class Rooms {
       previous.close();
     }
     peer.send({ t: "joined", seat, token: holder.token, name: holder.name });
-    peer.send({ t: "tv", on: room.tv !== null });
+    peer.send({ t: "tv", on: room.tv !== null, ...(room.tv?.simulated ? { simulated: true } : {}) });
     room.tv?.send({ t: "seat", seat, name: holder.name, state: "on" });
   }
 
@@ -296,7 +317,7 @@ export class Rooms {
     room.seats[seat] = holder;
     this.roles.set(holder.peer, { room, seat });
     holder.peer.send({ t: "joined", seat, token: holder.token, name: holder.name });
-    holder.peer.send({ t: "tv", on: room.tv !== null });
+    holder.peer.send({ t: "tv", on: room.tv !== null, ...(room.tv?.simulated ? { simulated: true } : {}) });
     room.tv?.send({ t: "seat", seat: from, name: holder.name, state: "gone" });
     room.tv?.send({ t: "seat", seat, name: holder.name, state: "on" });
   }
