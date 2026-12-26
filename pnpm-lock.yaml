@@ -71,9 +71,13 @@ importers:
 
   games/card-clash: {}
 
+  games/creature-clash: {}
+
   games/crowd-meter: {}
 
   games/dark-rescue: {}
+
+  games/disaster-party: {}
 
   games/doodle-bluff: {}
 
@@ -81,7 +85,13 @@ importers:
 
   games/echo-clue: {}
 
+  games/egg-heist: {}
+
+  games/factory-frenzy: {}
+
   games/games-day: {}
+
+  games/garden-rush: {}
 
   games/hex-tactics: {}
 
@@ -96,6 +106,10 @@ importers:
   games/mind-dial: {}
 
   games/mini-golf: {}
+
+  games/museum-heist: {}
+
+  games/nightfall: {}
 
   games/number-bets: {}
 
@@ -126,6 +140,8 @@ importers:
   games/trap-builders: {}
 
   games/trivia-show: {}
+
+  games/tsunami-escape: {}
 
   games/word-traps: {}
 

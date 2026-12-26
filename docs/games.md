@@ -43,6 +43,19 @@ Original games in genres that groups already enjoy: the ones you can play, and t
 39. `three-turns` **Three Turns**: talking and acting for two teams, 4–8 players, and later phones help. Everybody puts words into one hat. The same words come back three times: explained, in one word, and acted. It needs four people, because bots cannot talk. Phone: text and two buttons.
 40. `word-traps` **Loophole**: secret rules about words, 3–8 players. Everybody sets a trap, such as "no letter E", from a list that all can read. Players take turns to type a word, the others bet whether it is clean, and whoever sees the pattern accuses the owner. Phone: text, cards and the rule list.
 
+## Solo challenges on this fork
+
+These eight games support one to eight players. Turn bots off in the lobby to play with just the connected phones. Nightfall and Factory Frenzy share a team result. The other six switch to individual rankings when a second player joins.
+
+- [Egg Heist](../games/egg-heist/SPEC.md) — Deliver eggs worth 40 points in a quick game or 140 in a full game.
+- [Nightfall](../games/nightfall/SPEC.md) — Keep the fire alive and defeat the antler king.
+- [Garden Rush](../games/garden-rush/SPEC.md) — Sell crops for 48 or 144 coins.
+- [Tsunami Escape](../games/tsunami-escape/SPEC.md) — Escape in two out of three rounds or six out of nine.
+- [Creature Clash](../games/creature-clash/SPEC.md) — Beat a pack of three wild creatures in a majority of rounds.
+- [Factory Frenzy](../games/factory-frenzy/SPEC.md) — Sort each part twice on a looping belt and meet the shipping quota.
+- [Museum Heist](../games/museum-heist/SPEC.md) — Outwit the security drone and escape with a jewel in a majority of rounds.
+- [Disaster Party](../games/disaster-party/SPEC.md) — Survive 10 of 14 impacts or 30 of 42.
+
 ## What is playable
 
 Every folder in `games/` without an underscore. The rest can be built in any order, except `beat-battle`: it needs the delay of each phone to be measured first.

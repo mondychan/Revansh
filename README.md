@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/images/logo.svg" alt="Revansh" width="420"></p>
 
 <p align="center"><b>Party games for the TV. Your phones are the controllers.</b><br>
-37 games, 2 to 8 players, free and open source. No app, no account, no ads.</p>
+45 games, 1 to 8 players depending on the game, free and open source. No app, no account, no ads.</p>
 
 ![The lobby: a code to scan, and everybody who has joined](docs/images/lobby.jpg)
 
@@ -62,13 +62,19 @@ A match takes about three to eight minutes. [docs/games.md](docs/games.md) says 
 | ------------------ | -------------------------------------------------------------- | ------- |
 | **Afterglow**      | Trap your friends in light. Then steal theirs.                 | 2–8     |
 | **Cold Feet**      | Build the course together. Hope the others trip.               | 2–8     |
+| **Creature Clash** | Choose a creature and fight as the arena shrinks.              | 1–8     |
+| **Disaster Party** | Read the warnings and dodge overlapping disasters.             | 1–8     |
+| **Egg Heist**      | Steal eggs and hatch chicks. Heavy loot slows you down.        | 1–8     |
 | **Fuse**           | Matchstick people, a tabletop maze and far too many fireworks. | 2–8     |
+| **Garden Rush**    | Tend three beds, sell crops and visit the neighbours.          | 1–8     |
+| **Museum Heist**   | Take turns stealing jewels and guarding the museum.            | 1–8     |
 | **Overtime**       | Two teams, one puck, and goals that grow.                      | 2–8     |
 | **Papercut Rally** | Eight tiny cars, one paper island, no brakes.                  | 1–8     |
 | **Ricochet Yard**  | Tanks in a container port. Bounce your shells for double.      | 2–8     |
 | **Shove**          | Barge your friends into the bath. Mind the floor.              | 2–8     |
 | **Sole Survivor**  | Grandmas, slippers, and an old score to settle.                | 2–8     |
 | **Topple**         | One tower, everybody's luggage. Stack high before it topples.  | 2–8     |
+| **Tsunami Escape** | Gather pearls, jump reefs and outrun the wave.                 | 1–8     |
 | **Updraft**        | Umbrellas, rooftops, and wind that picks a side.               | 2–8     |
 | **Windbreakers**   | Hide behind your rivals, then shoot past them.                 | 2–8     |
 
@@ -112,8 +118,10 @@ A match takes about three to eight minutes. [docs/games.md](docs/games.md) says 
 | ------------------ | -------------------------------------------------------------- | ------- |
 | **Blame the Goat** | One rope, one herd, one last cable car. And one goat to blame. | 2–8     |
 | **Echo Clue**      | A clue that two of you shout is a clue that nobody hears.      | 3–8     |
+| **Factory Frenzy** | Sort parts together and fix jams before the fuses blow.        | 1–8     |
 | **Ferry's Coming** | Build homes together before the boat with the families docks.  | 2–8     |
 | **Goat Down**      | One dark mine, one stubborn goat, no volunteers.               | 2–8     |
+| **Nightfall**      | Gather timber by day and defend the campfire by night.         | 1–8     |
 
 ### Tactics
 

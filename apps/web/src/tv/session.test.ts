@@ -588,3 +588,18 @@ it("lets people jump in the lobby, and tells the phone when that was on the beat
   tap(1, { do: "hop" });
   expect(hops).toEqual([]);
 });
+
+it.each(
+  "egg-heist nightfall garden-rush tsunami-escape creature-clash factory-frenzy museum-heist disaster-party".split(" "),
+)("shows a solo verdict on the phone without filling %s with bots", (game) => {
+  seat(1, "Ivo", "gone");
+  tap(0, { do: "bots", on: false });
+  tap(0, { do: "pick", game });
+  tap(0, { do: "length", length: "quick" });
+  play();
+  expect(session.match?.game.id).toBe(game);
+  expect(session.match?.setup.seats).toHaveLength(1);
+  for (let i = 0; i < 2000 && session.phase === "playing"; i++) session.tick(0.1);
+  expect(session.outcome?.won).toBe(false);
+  expect(phone(0)).toMatchObject({ on: "results", place: 0, headline: expect.any(String) });
+});
